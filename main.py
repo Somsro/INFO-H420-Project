@@ -1,6 +1,7 @@
-from pipeline import *
-from fairness import *
-from privacy import *
+from src.pipeline_elements.pipeline import *
+from src.pipeline_elements.fairness import *
+from src.pipeline_elements.privacy import *
+from src.pipeline_elements.explainablity import *
 
 df = load_data("data/adult.csv")
 X_train, X_val, X_test, y_train, y_val, y_test = split_data_60_20_20(df)
@@ -27,18 +28,18 @@ evaluate(y_test, y_pred, to_print=True)
 """
 Question 3
 """
-print("\n-----------------------------------------\nQuestion 3:")
-print("Evaluation of the fairness metric on the classifier :")
-evaluate_fairness(y_test, y_pred, X_test[SENSITIVE], to_print=True)
+# print("\n-----------------------------------------\nQuestion 3:")
+# print("Evaluation of the fairness metric on the classifier :")
+# evaluate_fairness(y_test, y_pred, X_test[SENSITIVE], to_print=True)
 
-print("Building fair classifier and predicting on the test set...")
-Xt_test, fair_classifier = fair_train_transform(X_train, y_train, X_test)
-y_pred_fair = fair_predict(fair_classifier, Xt_test)
-print("Done.\n")
-print("Evaluation of the fairness metric on the fair classifier :")
-evaluate_fairness(y_test, y_pred_fair, X_test[SENSITIVE], to_print=True)
-print("Evaluation of the fair classifier on the test set:")
-evaluate(y_test, y_pred_fair, to_print=True)
+# print("Building fair classifier and predicting on the test set...")
+# Xt_test, fair_classifier = fair_train_transform(X_train, y_train, X_test)
+# y_pred_fair = fair_predict(fair_classifier, Xt_test)
+# print("Done.\n")
+# print("Evaluation of the fairness metric on the fair classifier :")
+# evaluate_fairness(y_test, y_pred_fair, X_test[SENSITIVE], to_print=True)
+# print("Evaluation of the fair classifier on the test set:")
+# evaluate(y_test, y_pred_fair, to_print=True)
 
 
 """
@@ -102,12 +103,37 @@ Question 5
 """
 
 
-print("\n-----------------------------------------\nQuestion 5:")
-print("Building private+fair classifier and predicting on the private test set...")
-Xt_test_private, private_fair_classifier = fair_train_transform(X_train_private, y_train_private, X_test_private)
-y_pred_private_fair = fair_predict(private_fair_classifier, Xt_test_private)
+# print("\n-----------------------------------------\nQuestion 5:")
+# print("Building private+fair classifier and predicting on the private test set...")
+# Xt_test_private, private_fair_classifier = fair_train_transform(X_train_private, y_train_private, X_test_private)
+# y_pred_private_fair = fair_predict(private_fair_classifier, Xt_test_private)
+# print("Done.\n")
+# print("Evaluation of the fairness metric on the private+fair classifier (using the original test set):")
+# evaluate_fairness(y_test, y_pred_private_fair, X_test[SENSITIVE], to_print=True)
+# print("Evaluation of the fairness metric on the fair classifier (using the original test set):")
+# evaluate_fairness(y_test, y_pred_fair, X_test[SENSITIVE], to_print=True)
+
+
+"""
+Question 6
+"""
+
+
+print("\n-----------------------------------------\nQuestion 6:")
+print("Studying explainability of the private classifier...")
+# X_test has the real Age/Sex values (same indices as X_test_private thanks to the shared split seed).
+study_private_classifier_explainability(
+    private_classifier=private_classifier,
+    X_train_private=X_train_private,
+    y_train_private=y_train_private,
+    X_test_private=X_test_private,
+    y_test_private=y_test_private,
+    X_test_real=X_test,
+    confidence_threshold=CONFIDENCE_THRESHOLD,
+    top_k=5,
+    show_plots=True,
+    to_print=True,
+)
 print("Done.\n")
-print("Evaluation of the fairness metric on the private+fair classifier (using the original test set):")
-evaluate_fairness(y_test, y_pred_private_fair, X_test[SENSITIVE], to_print=True)
-print("Evaluation of the fairness metric on the fair classifier (using the original test set):")
-evaluate_fairness(y_test, y_pred_fair, X_test[SENSITIVE], to_print=True)
+
+

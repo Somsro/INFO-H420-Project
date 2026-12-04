@@ -1,14 +1,13 @@
 from fairlearn.metrics import MetricFrame, true_positive_rate
 from fairlearn.reductions import ExponentiatedGradient, TruePositiveRateParity
-from sklearn.linear_model import LogisticRegression
-from pipeline import MAX_ITER, CUTTING_SEED, build_preprocessor
+from src.pipeline_elements.pipeline import CUTTING_SEED, build_preprocessor, build_xgb_classifier
 
 
 
 SENSITIVE = ["sex", "age_bin"]
 
 
-def fair_train_transform(X_train, y_train, X_test, max_iter=MAX_ITER):
+def fair_train_transform(X_train, y_train, X_test):
     """
     Train a fair classifier (Equal Opportunity) with Exponentiated Gradient.
 
@@ -16,7 +15,6 @@ def fair_train_transform(X_train, y_train, X_test, max_iter=MAX_ITER):
     - X_train: pandas DataFrame, training features
     - y_train: pandas Series, training target variable
     - X_test: pandas DataFrame, test features
-    - (opt) max_iter: int, max iterations of the Logistic Regression
 
     Returns:
     - Xt_test: array-like, transformed test features
@@ -29,7 +27,7 @@ def fair_train_transform(X_train, y_train, X_test, max_iter=MAX_ITER):
     Xt_test = prep.transform(X_test) #Transform the validation/test set with the fitted preprocessor.
     Xt_test = Xt_test.toarray() #Fairlearn does not accept sparse matrices, so we convert it to a dense matrix.
 
-    mitigator = ExponentiatedGradient(LogisticRegression(max_iter=max_iter),
+    mitigator = ExponentiatedGradient(build_xgb_classifier(),
                                   constraints=TruePositiveRateParity())
     mitigator.fit(Xt_train, y_train, sensitive_features=sensitive_features) #Train the fair classifier with the transformed features and the sensitive features.
     return Xt_test, mitigator
