@@ -1,6 +1,7 @@
 from pipeline import *
 from fairness import *
 from privacy import *
+from explainability_llm import *
 
 df = load_data("data/adult.csv")
 X_train, X_val, X_test, y_train, y_val, y_test = split_data_60_20_20(df)
@@ -111,3 +112,24 @@ print("Evaluation of the fairness metric on the private+fair classifier (using t
 evaluate_fairness(y_test, y_pred_private_fair, X_test[SENSITIVE], to_print=True)
 print("Evaluation of the fairness metric on the fair classifier (using the original test set):")
 evaluate_fairness(y_test, y_pred_fair, X_test[SENSITIVE], to_print=True)
+
+"""
+Question 7
+"""
+print("\n-----------------------------------------\nQuestion 7:")
+# We explain the private classifier (the one studied in question 6), with the private training set as reference.
+wrong = find_confident_wrong(private_classifier, X_test_private, y_test_private)
+print(f"{len(wrong)} instances of the private test set are wrong with a confidence >= 90%.")
+
+examples = {"Correct prediction": X_test_private.index[0], "Confident but wrong prediction": wrong.index[0]}
+for title, idx in examples.items():
+    x = X_test_private.loc[[idx]]
+    text, explanation, source = explain_in_natural_language(private_classifier, X_train_private, x, true_label=y_test_private.loc[idx])
+    print(f"\n{title} (person {idx}):")
+    print("Raw explanation (feature, value, contribution to the log-odds):")
+    for f in explanation["features"][:TOP_K]:
+        print(f"  {f['feature']:<15} {f['value']:<25} {f['contribution']:+.3f}")
+    print(f"Natural language explanation ({source}):\n{text}")
+    missing = check_faithfulness(text, explanation)
+    if missing:
+        print(f"Warning: the explanation does not mention {missing}")

@@ -108,3 +108,58 @@ For the rest of the project, the private dataset will be used for the evaluation
 
 The class that got the most affected by the privacy is the female, age_bin = 1 class (woman above the age threshold specified at the beginning). The fair classifier had a TPR of 50.3% meanwhile the private+fair classifier had a TPR of 43.6%. This makes sense since this class is the one with the least number of samples (~4500 individuals) in the dataset. So bringing noice to theses samples has a bigger impact on the model. On the contrary, the TPR of the largest class (male, age_bin = 0) increased from 54.5% to 58.4%.  
 The biggest gap between the 4 TPR's doubled from 6.8% to 14.8% which shows that the privacy had a negative impact on the fairness of the model.
+
+## Explainability and LLMs (question 7)
+### Explainability method : SHAP
+We chose SHAP (feature attributions based on Shapley values). Since the classifier is a logistic regression, we use the closed form of LinearSHAP seen in the course : φᵢ = wᵢ(xᵢ − E[Xᵢ]), computed in the transformed space (after scaling and one-hot encoding). The contributions of the one-hot columns are then summed to get one value per original feature (e.g. all the `occupation_*` columns become `occupation`). The background used for E[X] is the (private) training set, which corresponds to interventional SHAP.
+
+Why SHAP and not another method :
+- It is exact for a linear model (no sampling, no approximation, no extra library), whereas LIME would only approximate a model that is already linear.
+- Local accuracy : base value + Σ φᵢ = output of the model (in log-odds). So the facts given to the LLM are exactly what the model computed, and the text can be checked against them.
+- A signed value per feature is easy to turn into sentences ("pushes towards more than 50K").
+- It allows to explain wrong predictions, which links with question 6.
+
+Caveats (from the course) : SHAP explains what the model relies on, not causality, and the values depend on the background data (here the private training set, with noisy age and sex).
+
+### Natural language interface
+The code is in `explainability_llm.py`. The pipeline is : explanation → prompt → local LLM → text.
+- The LLM is `llama3.2:3b` (3.2B parameters, Q4 quantization) running locally with Ollama, called through its OpenAI-compatible API (`http://localhost:11434/v1`). LM Studio can be used instead by setting the `LLM_URL` and `LLM_MODEL` environment variables.
+- The prompt contains the prediction, the confidence, the probability for an average person, and the 5 most important features with their value, direction and a strength ("slightly" if |φ| ≤ 0.3, "moderately" if ≤ 1, "strongly" otherwise). The log-odds values are not given to the LLM : small models handle numbers badly and log-odds mean nothing to a non-technical reader.
+- The system prompt asks for one short paragraph in plain English, to only use the given facts, and to never present the explanation as causal. The temperature is 0.2 so the LLM sticks to the facts.
+- If the LLM cannot be reached, a template explanation is used instead.
+- A simple faithfulness check verifies that the 3 most important features are mentioned in the text.
+
+### Results
+We explain the private classifier on two instances of the private test set : a correct prediction and a confident (≥ 90%) but wrong one (109 instances of the private test set are wrong with a confidence ≥ 90%).
+
+**Correct prediction (person 15548)** : predicted ≤ 50K, confidence > 99%.
+
+| Feature | Value | φ (log-odds) |
+|---|---|---:|
+| native-country | Dominican-Republic | −1.360 |
+| marital-status | Married-spouse-absent | −1.027 |
+| occupation | Handlers-cleaners | −0.717 |
+| race | Other | −0.634 |
+| education-num | 8 | −0.584 |
+
+> The model predicts that this person earns 50K or less per year, with over 99% confidence in its prediction. The most influential factors in this decision are the person's country of origin, being from the Dominican Republic, and their marital status, being married with an absent spouse. These two factors push the prediction strongly towards 50K or less. Other characteristics, such as occupation, race, and education, also play a role, but to a lesser extent.
+
+**Confident but wrong prediction (person 6433)** : predicted > 50K, confidence > 99%, really ≤ 50K.
+
+| Feature | Value | φ (log-odds) |
+|---|---|---:|
+| capital-gain | 41310 | +13.764 |
+| education-num | 1 | −2.549 |
+| marital-status | Married-civ-spouse | +1.384 |
+| occupation | Farming-fishing | −0.920 |
+| native-country | Mexico | −0.912 |
+
+> The model predicts that this person earns more than 50K per year, but surprisingly, they actually earn 50K or less. The model's confidence in this prediction is over 99%. The most influential factors in this prediction are capital gain, which strongly pushes towards earning more than 50K, and years of education, which strongly pushes towards earning 50K or less. Marital status and occupation also play a role, with being married and in a farming or fishing occupation moderately pushing towards earning 50K or less.
+
+The wrong prediction is explained by a single very large capital gain (φ = +13.8), which outweighs everything else, including only 1 year of education. A linear model cannot "doubt" such an extreme value.
+
+### Observations
+- The first text is faithful to the explanation and easy to understand.
+- The second text contains an error : it says that being married pushes "moderately towards 50K or less", whereas φ = +1.384 pushes strongly towards more than 50K. The LLM merged two features with opposite directions in one sentence. Our faithfulness check does not detect it, because it only checks that the features are mentioned, not their direction.
+- So a small local LLM makes the explanation much easier to read, but it can distort it. The explanation should always be shown with the underlying values (or checked automatically), and the LLM should not be trusted alone. A bigger model or one sentence per feature would reduce this risk.
+- The output of the LLM can change between runs (even with a low temperature), so the texts above can differ from a new run.
