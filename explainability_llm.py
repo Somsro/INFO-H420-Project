@@ -187,7 +187,7 @@ def check_faithfulness(text, explanation, top_k=3):
 def explain_in_natural_language(clf, X_background, x, true_label=None, use_llm=True):
     """
     Full natural language interface: explanation -> prompt -> LLM -> text.
-    Falls back on the template if the LLM cannot be reached.
+    Raises an error if the LLM (Ollama) cannot be reached, the template is only used if use_llm=False.
 
     Returns:
     - text: str, natural language explanation
@@ -195,12 +195,15 @@ def explain_in_natural_language(clf, X_background, x, true_label=None, use_llm=T
     - source: str, "llm" or "template"
     """
     explanation = explain_instance(clf, X_background, x)
-    if use_llm:
-        try:
-            return ask_llm(build_prompt(explanation, true_label=true_label)), explanation, "llm"
-        except (urllib.error.URLError, OSError, KeyError, IndexError) as e:
-            print(f"LLM not reachable ({e}), using the template explanation instead.")
-    return template_explanation(explanation, true_label=true_label), explanation, "template"
+    if not use_llm:
+        return template_explanation(explanation, true_label=true_label), explanation, "template"
+    try:
+        return ask_llm(build_prompt(explanation, true_label=true_label)), explanation, "llm"
+    except urllib.error.HTTPError as e: #Ollama is running but answered with an error (e.g. 404 when the model is not pulled).
+        raise RuntimeError(f"Ollama answered with an error ({e}). Is the model available? Run: ollama pull {LLM_MODEL}") from e
+    except (urllib.error.URLError, OSError) as e: #Nothing is listening on LLM_URL.
+        raise RuntimeError(f"Ollama is not reachable at {LLM_URL} ({e}). Install it from https://ollama.com, "
+                           f"start it with: ollama serve, and pull the model with: ollama pull {LLM_MODEL}") from e
 
 def find_confident_wrong(clf, X, y, threshold=0.9):
     """

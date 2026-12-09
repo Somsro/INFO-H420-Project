@@ -126,7 +126,7 @@ The code is in `explainability_llm.py`. The pipeline is : explanation → prompt
 - The LLM is `llama3.2:3b` (3.2B parameters, Q4 quantization) running locally with Ollama, called through its OpenAI-compatible API (`http://localhost:11434/v1`). LM Studio can be used instead by setting the `LLM_URL` and `LLM_MODEL` environment variables.
 - The prompt contains the prediction, the confidence, the probability for an average person, and the 5 most important features with their value, direction and a strength ("slightly" if |φ| ≤ 0.3, "moderately" if ≤ 1, "strongly" otherwise). The log-odds values are not given to the LLM : small models handle numbers badly and log-odds mean nothing to a non-technical reader.
 - The system prompt asks for one short paragraph in plain English, to only use the given facts, and to never present the explanation as causal. The temperature is 0.2 so the LLM sticks to the facts.
-- If the LLM cannot be reached, a template explanation is used instead.
+- If Ollama is not running or the model is not pulled, an error is raised with the command to fix it (a template explanation is only used if `use_llm=False`).
 - A simple faithfulness check verifies that the 3 most important features are mentioned in the text.
 
 ### Results
