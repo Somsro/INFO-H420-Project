@@ -1,16 +1,90 @@
 Best age threshold: 37
 
+
+
 -----------------------------------------
-Question 4 (setup for Q6):
+Question 1:
+Building classifier and predicting on the test set...
+Done.
+
+Evaluation of the classifier on the test set:
+Accuracy: 0.8645785352372178
+F1 Score: 0.6843235504652827
+
+-----------------------------------------
+Question 3:
+Evaluation of the fairness metric on the classifier :
+Fairness metrics: sex     age_bin
+Female  0          0.444444
+        1          0.515337
+Male    0          0.551948
+        1          0.653021
+Name: true_positive_rate, dtype: float64
+Biggest gap: 0.2085769980506823
+Building fair classifier and predicting on the test set...
+Done.
+
+Evaluation of the fairness metric on the fair classifier :
+Fairness metrics: sex     age_bin
+Female  0          0.513889
+        1          0.546012
+Male    0          0.597403
+        1          0.591618
+Name: true_positive_rate, dtype: float64
+Biggest gap: 0.08351370851370854
+Evaluation of the fair classifier on the test set:
+Accuracy: 0.8578228159066482
+F1 Score: 0.6644927536231884
+
+-----------------------------------------
+Question 4:
+Computing the crosstab of the original dataset...
+age_bin     0      1
+sex                 
+Female   5841   4930
+Male     9982  11808
+Computing the crosstab of the private dataset...
 age_bin     0     1
 sex                
 Female   7495  7557
 Male     8700  8809
-Private classifier ready.
+Training a private classifier on the private dataset and predicting on the private test set...
+Done.
 
+Evaluation of the private classifier on the private test set...
+Accuracy: 0.8599723629663749
+F1 Score: 0.6676384839650146
+Done.
+
+Evaluation of the private classifier on the original test set...
+Accuracy: 0.8588975894365116
+F1 Score: 0.6664246823956442
+
+-----------------------------------------
+Question 5:
+Building private+fair classifier and predicting on the private test set...
+Done.
+
+Evaluation of the fairness metric on the private+fair classifier (using the original test set):
+Fairness metrics: sex     age_bin
+Female  0          0.513889
+        1          0.484663
+Male    0          0.597403
+        1          0.599415
+Name: true_positive_rate, dtype: float64
+Biggest gap: 0.11475262799124608
+Evaluation of the fairness metric on the fair classifier (using the original test set):
+Fairness metrics: sex     age_bin
+Female  0          0.513889
+        1          0.546012
+Male    0          0.597403
+        1          0.591618
+Name: true_positive_rate, dtype: float64
+Biggest gap: 0.08351370851370854
 
 -----------------------------------------
 Question 6:
+Studying explainability of the private classifier...
 0) Validating alignment between private and original test sets...
   Alignment validation: PASSED
 1) Identifying wrong but highly confident predictions...
@@ -35,14 +109,14 @@ SHAP explanation for instance 23273:
   Actual P(>50K)=0.001105; SHAP base+sum=0.001105
   Local-accuracy validation: PASSED
   Top feature contributions (toward P(>50K)):
-    marital-status       -0.0597 (pushes <=50K)
-    capital-gain         -0.0453 (pushes <=50K)
-    relationship         -0.0361 (pushes <=50K)
-    hours-per-week       -0.0283 (pushes <=50K)
-    occupation           -0.0256 (pushes <=50K)
-    education-num        -0.0133 (pushes <=50K)
+    marital-status       -0.0680 (pushes <=50K)
+    capital-gain         -0.0460 (pushes <=50K)
+    relationship         -0.0325 (pushes <=50K)
+    hours-per-week       -0.0303 (pushes <=50K)
+    occupation           -0.0219 (pushes <=50K)
+    education-num        -0.0113 (pushes <=50K)
     workclass            -0.0030 (pushes <=50K)
-    capital-loss         -0.0024 (pushes <=50K)
+    capital-loss         -0.0025 (pushes <=50K)
   Saved plot: results\plots\shap_waterfall_instance_23273.png
 
 SHAP explanation for instance 25149:
@@ -50,14 +124,14 @@ SHAP explanation for instance 25149:
   Actual P(>50K)=0.002244; SHAP base+sum=0.002244
   Local-accuracy validation: PASSED
   Top feature contributions (toward P(>50K)):
-    marital-status       -0.0551 (pushes <=50K)
-    capital-gain         -0.0451 (pushes <=50K)
-    education-num        -0.0406 (pushes <=50K)
-    occupation           -0.0246 (pushes <=50K)
-    native-country       -0.0218 (pushes <=50K)
-    workclass            -0.0116 (pushes <=50K)
-    hours-per-week       -0.0101 (pushes <=50K)
-    capital-loss         -0.0027 (pushes <=50K)
+    marital-status       -0.0491 (pushes <=50K)
+    capital-gain         -0.0488 (pushes <=50K)
+    education-num        -0.0432 (pushes <=50K)
+    occupation           -0.0290 (pushes <=50K)
+    native-country       -0.0246 (pushes <=50K)
+    hours-per-week       -0.0085 (pushes <=50K)
+    workclass            -0.0041 (pushes <=50K)
+    capital-loss         -0.0029 (pushes <=50K)
   Saved plot: results\plots\shap_waterfall_instance_25149.png
 
 SHAP explanation for instance 13229:
@@ -65,14 +139,14 @@ SHAP explanation for instance 13229:
   Actual P(>50K)=0.004237; SHAP base+sum=0.004237
   Local-accuracy validation: PASSED
   Top feature contributions (toward P(>50K)):
-    hours-per-week       -0.0840 (pushes <=50K)
-    marital-status       -0.0674 (pushes <=50K)
-    capital-gain         -0.0483 (pushes <=50K)
-    education-num        +0.0326 (pushes >50K)
-    occupation           -0.0293 (pushes <=50K)
-    native-country       -0.0064 (pushes <=50K)
-    capital-loss         -0.0030 (pushes <=50K)
-    age_bin              -0.0024 (pushes <=50K)
+    hours-per-week       -0.0830 (pushes <=50K)
+    marital-status       -0.0686 (pushes <=50K)
+    capital-gain         -0.0501 (pushes <=50K)
+    education-num        +0.0323 (pushes >50K)
+    occupation           -0.0295 (pushes <=50K)
+    native-country       -0.0049 (pushes <=50K)
+    capital-loss         -0.0033 (pushes <=50K)
+    relationship         +0.0026 (pushes >50K)
   Saved plot: results\plots\shap_waterfall_instance_13229.png
 
 SHAP explanation for instance 14993:
@@ -80,14 +154,14 @@ SHAP explanation for instance 14993:
   Actual P(>50K)=0.006395; SHAP base+sum=0.006395
   Local-accuracy validation: PASSED
   Top feature contributions (toward P(>50K)):
-    marital-status       -0.1208 (pushes <=50K)
-    relationship         -0.0565 (pushes <=50K)
-    capital-gain         -0.0454 (pushes <=50K)
-    education-num        +0.0363 (pushes >50K)
-    hours-per-week       -0.0243 (pushes <=50K)
-    occupation           +0.0112 (pushes >50K)
-    workclass            -0.0047 (pushes <=50K)
-    capital-loss         -0.0030 (pushes <=50K)
+    marital-status       -0.1130 (pushes <=50K)
+    relationship         -0.0725 (pushes <=50K)
+    capital-gain         -0.0479 (pushes <=50K)
+    education-num        +0.0372 (pushes >50K)
+    hours-per-week       -0.0197 (pushes <=50K)
+    occupation           +0.0166 (pushes >50K)
+    workclass            -0.0051 (pushes <=50K)
+    capital-loss         -0.0033 (pushes <=50K)
   Saved plot: results\plots\shap_waterfall_instance_14993.png
 
 SHAP explanation for instance 8897:
@@ -95,14 +169,14 @@ SHAP explanation for instance 8897:
   Actual P(>50K)=0.007197; SHAP base+sum=0.007197
   Local-accuracy validation: PASSED
   Top feature contributions (toward P(>50K)):
-    marital-status       -0.0904 (pushes <=50K)
-    capital-gain         -0.0462 (pushes <=50K)
-    occupation           -0.0418 (pushes <=50K)
-    education-num        -0.0139 (pushes <=50K)
-    hours-per-week       -0.0091 (pushes <=50K)
-    relationship         +0.0052 (pushes >50K)
-    workclass            -0.0047 (pushes <=50K)
+    marital-status       -0.0885 (pushes <=50K)
+    capital-gain         -0.0517 (pushes <=50K)
+    occupation           -0.0364 (pushes <=50K)
+    education-num        -0.0164 (pushes <=50K)
+    hours-per-week       -0.0108 (pushes <=50K)
+    relationship         +0.0065 (pushes >50K)
     capital-loss         -0.0039 (pushes <=50K)
+    age_bin              -0.0030 (pushes <=50K)
   Saved plot: results\plots\shap_waterfall_instance_8897.png
 
 3) Explaining selected instances with LIME...
@@ -274,3 +348,28 @@ Results saved to: C:\Users\Regina\INFO-H420-Project\results
   - text log: results\run_log.txt
   - plots:    results\plots
   - question6 tables: results\question6
+
+-----------------------------------------
+Question 7:
+90 instances of the private test set are wrong with a confidence >= 90%.
+
+Correct prediction (person 15548):
+Raw explanation (feature, value, contribution to the log-odds):
+  marital-status  Married-spouse-absent     -1.106
+  education-num   8                         -0.781
+  hours-per-week  56                        +0.657
+  occupation      Handlers-cleaners         -0.604
+  native-country  Dominican-Republic        -0.476
+Natural language explanation (llm):
+The model predicts that this person earns 50K or less per year, with a high level of confidence. The most important factors that influenced this prediction are the person's marital status, with being married and absent from their spouse pushing them towards this outcome. Education level and hours worked per week also played a role, with more education and fewer hours pushing them towards earning less. The person's occupation and country of origin also had a moderate impact, with certain jobs and countries of origin associated with lower earnings.
+Warning: the explanation does not mention ['years of education']
+
+Confident but wrong prediction (person 23273):
+Raw explanation (feature, value, contribution to the log-odds):
+  marital-status  Never-married             -2.138
+  relationship    Own-child                 -1.286
+  hours-per-week  32                        -0.816
+  occupation      Other-service             -0.776
+  education-num   10                        -0.275
+Natural language explanation (llm):
+The model predicts that this person earns 50K or less per year, but surprisingly, they actually earn more than 50K. The model's confidence in this prediction is extremely high, over 99%. The most influential factors in this prediction are the person's marital status, role in the household, hours worked per week, occupation, and years of education. Specifically, being never-married, having a role in the household, working 32 hours a week, having an occupation other than service, and having 10 years of education all pushed the prediction in the direction of earning 50K or less, with the first two factors having the strongest influence.
