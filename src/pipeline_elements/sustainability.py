@@ -223,9 +223,9 @@ print(f"SCI Inference (Consumer boundary): {SCI_inference:.4e} gCO2eq / 1,000 pr
 scenarios = {
     "Baseline (Belgium - Average)": CARBON_INTENSITY_I,
     "Time Shift - Peak Demand (Belgium, 19:00)": 280.0,
-    "Time Shift - Off-Peak Renewable (Belgium, 13:00)": 85.0,
-    "Location Shift - Low-Carbon Cloud (Sweden / France)": 30.0,
-    "Location Shift - High-Carbon Grid (Coal-heavy region)": 550.0,
+    "Time Shift - Off Peak Demand (Belgium, 13:00)": 85.0,
+    "Location Shift - Low-Carbon Cloud": 30.0,
+    "Location Shift - High-Carbon Grid": 550.0,
 }
 
 print("\n--- Carbon-Aware Simulation (Training / Provider Boundary) ---")

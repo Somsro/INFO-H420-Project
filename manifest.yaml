@@ -41,8 +41,8 @@ tree:
           - sci
       inputs:
         - timestamp: 2025-11-15T10:00:00.000Z
-          duration: 40.75
-          energy: 0.00021026
+          duration: 32.56
+          energy: 0.00017328
           grid/carbon-intensity: 160
           training-runs: 100
     time-shift-belgium-peak:
@@ -54,8 +54,8 @@ tree:
           - sci
       inputs:
         - timestamp: 2025-11-15T19:00:00.000Z
-          duration: 40.75
-          energy: 0.00021026
+          duration: 32.56
+          energy: 0.00017328
           grid/carbon-intensity: 280
           training-runs: 100
     time-shift-belgium-offpeak-renewable:
@@ -67,11 +67,11 @@ tree:
           - sci
       inputs:
         - timestamp: 2025-11-15T13:00:00.000Z
-          duration: 40.75
-          energy: 0.00021026
+          duration: 32.56
+          energy: 0.00017328
           grid/carbon-intensity: 85
           training-runs: 100
-    location-shift-low-carbon-cloud-sweden:
+    location-shift-low-carbon-cloud:
       pipeline:
         compute:
           - embodied-carbon
@@ -80,9 +80,9 @@ tree:
           - sci
       inputs:
         - timestamp: 2025-11-15T10:00:00.000Z
-          duration: 40.75
-          energy: 0.00021026
-          grid/carbon-intensity: 25
+          duration: 32.56
+          energy: 0.00017328
+          grid/carbon-intensity: 30
           training-runs: 100
     location-shift-high-carbon-grid:
       pipeline:
@@ -93,7 +93,7 @@ tree:
           - sci
       inputs:
         - timestamp: 2025-11-15T10:00:00.000Z
-          duration: 40.75
-          energy: 0.00021026
+          duration: 32.56
+          energy: 0.00017328
           grid/carbon-intensity: 550
           training-runs: 100

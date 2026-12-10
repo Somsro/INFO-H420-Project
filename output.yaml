@@ -39,7 +39,7 @@ execution:
     os: Microsoft Windows 11 Famille
     os-version: 10.0.26300 N/A Build 26300
     node-version: 26.15.0
-    date-time: 2026-12-10T15:49:06.265Z (UTC)
+    date-time: 2026-12-10T16:40:14.380Z (UTC)
     dependencies: []
   status: success
 tree:
@@ -53,14 +53,14 @@ tree:
           - sci
       inputs:
         - timestamp: 2025-11-15T10:00:00.000Z
-          duration: 40.75
-          energy: 0.00021026
+          duration: 32.56
+          energy: 0.00017328
           grid/carbon-intensity: 160
           training-runs: 100
       outputs:
         - timestamp: 2025-11-15T10:00:00.000Z
-          duration: 40.75
-          energy: 0.00021026
+          duration: 32.56
+          energy: 0.00017328
           grid/carbon-intensity: 160
           training-runs: 100
           vCPUs: 1
@@ -69,10 +69,10 @@ tree:
           hdd: 0
           gpu: 0
           usage-ratio: 1
-          embodied-carbon: 0.3230435058346017
-          operational-carbon: 0.0336416
-          carbon: 0.35668510583460167
-          sci: 0.0035668510583460166
+          embodied-carbon: 0.2581177067478438
+          operational-carbon: 0.0277248
+          carbon: 0.2858425067478438
+          sci: 0.0028584250674784377
     time-shift-belgium-peak:
       pipeline:
         compute:
@@ -82,14 +82,14 @@ tree:
           - sci
       inputs:
         - timestamp: 2025-11-15T19:00:00.000Z
-          duration: 40.75
-          energy: 0.00021026
+          duration: 32.56
+          energy: 0.00017328
           grid/carbon-intensity: 280
           training-runs: 100
       outputs:
         - timestamp: 2025-11-15T19:00:00.000Z
-          duration: 40.75
-          energy: 0.00021026
+          duration: 32.56
+          energy: 0.00017328
           grid/carbon-intensity: 280
           training-runs: 100
           vCPUs: 1
@@ -98,10 +98,10 @@ tree:
           hdd: 0
           gpu: 0
           usage-ratio: 1
-          embodied-carbon: 0.3230435058346017
-          operational-carbon: 0.0588728
-          carbon: 0.3819163058346017
-          sci: 0.003819163058346017
+          embodied-carbon: 0.2581177067478438
+          operational-carbon: 0.048518399999999996
+          carbon: 0.3066361067478438
+          sci: 0.003066361067478438
     time-shift-belgium-offpeak-renewable:
       pipeline:
         compute:
@@ -111,14 +111,14 @@ tree:
           - sci
       inputs:
         - timestamp: 2025-11-15T13:00:00.000Z
-          duration: 40.75
-          energy: 0.00021026
+          duration: 32.56
+          energy: 0.00017328
           grid/carbon-intensity: 85
           training-runs: 100
       outputs:
         - timestamp: 2025-11-15T13:00:00.000Z
-          duration: 40.75
-          energy: 0.00021026
+          duration: 32.56
+          energy: 0.00017328
           grid/carbon-intensity: 85
           training-runs: 100
           vCPUs: 1
@@ -127,11 +127,11 @@ tree:
           hdd: 0
           gpu: 0
           usage-ratio: 1
-          embodied-carbon: 0.3230435058346017
-          operational-carbon: 0.017872100000000002
-          carbon: 0.3409156058346017
-          sci: 0.003409156058346017
-    location-shift-low-carbon-cloud-sweden:
+          embodied-carbon: 0.2581177067478438
+          operational-carbon: 0.0147288
+          carbon: 0.2728465067478438
+          sci: 0.0027284650674784376
+    location-shift-low-carbon-cloud:
       pipeline:
         compute:
           - embodied-carbon
@@ -140,15 +140,15 @@ tree:
           - sci
       inputs:
         - timestamp: 2025-11-15T10:00:00.000Z
-          duration: 40.75
-          energy: 0.00021026
-          grid/carbon-intensity: 25
+          duration: 32.56
+          energy: 0.00017328
+          grid/carbon-intensity: 30
           training-runs: 100
       outputs:
         - timestamp: 2025-11-15T10:00:00.000Z
-          duration: 40.75
-          energy: 0.00021026
-          grid/carbon-intensity: 25
+          duration: 32.56
+          energy: 0.00017328
+          grid/carbon-intensity: 30
           training-runs: 100
           vCPUs: 1
           memory: 16
@@ -156,10 +156,10 @@ tree:
           hdd: 0
           gpu: 0
           usage-ratio: 1
-          embodied-carbon: 0.3230435058346017
-          operational-carbon: 0.0052565
-          carbon: 0.32830000583460167
-          sci: 0.0032830000583460167
+          embodied-carbon: 0.2581177067478438
+          operational-carbon: 0.0051984
+          carbon: 0.2633161067478438
+          sci: 0.002633161067478438
     location-shift-high-carbon-grid:
       pipeline:
         compute:
@@ -169,14 +169,14 @@ tree:
           - sci
       inputs:
         - timestamp: 2025-11-15T10:00:00.000Z
-          duration: 40.75
-          energy: 0.00021026
+          duration: 32.56
+          energy: 0.00017328
           grid/carbon-intensity: 550
           training-runs: 100
       outputs:
         - timestamp: 2025-11-15T10:00:00.000Z
-          duration: 40.75
-          energy: 0.00021026
+          duration: 32.56
+          energy: 0.00017328
           grid/carbon-intensity: 550
           training-runs: 100
           vCPUs: 1
@@ -185,7 +185,7 @@ tree:
           hdd: 0
           gpu: 0
           usage-ratio: 1
-          embodied-carbon: 0.3230435058346017
-          operational-carbon: 0.11564300000000001
-          carbon: 0.43868650583460167
-          sci: 0.004386865058346017
+          embodied-carbon: 0.2581177067478438
+          operational-carbon: 0.095304
+          carbon: 0.3534217067478438
+          sci: 0.003534217067478438

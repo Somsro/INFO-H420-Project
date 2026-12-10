@@ -33,7 +33,48 @@ The results are :
 
 
 ## 2. Sustainability
-TODO
+
+### Methodology & Assumptions
+
+The Software Carbon Intensity (SCI) is evaluated using the Green Software Foundation (GSF) formula:
+
+$$\text{SCI} = \frac{(E \cdot I) + M}{R}$$
+
+* **Energy & Duration Measurement (`CodeCarbon`):** Both training and test inference were averaged over **$N = 100$ loops**.
+* **System Boundaries & Functional Units ($R$):**
+  * **Provider boundary (Training):** $R = 1\text{ training run}$, reflecting the cost borne by the model provider to produce an updated classifier.
+  * **Consumer boundary (Inference):** $R = 1\,000\text{ predictions}$ ($R = 9.769$ units on the 9,769-row test set), normalizing per-query serving impact.
+* **Carbon Intensity ($I$):** Set to **$160\ \text{gCO}_2\text{eq/kWh}$** for the baseline, corresponding to Belgium's annual grid average (130–185 $\text{gCO}_2\text{eq/kWh}$).
+* **Embodied Emissions ($M$):** Modeled in Python as $M = \text{TE} \times \frac{t}{\text{Lifespan}} \times \text{Share}$, assuming a laptop with **$\text{TE} = 300\ \text{kgCO}_2\text{eq}$** total embodied emissions over a **5 year lifespan** ($157\,788\,000\text{ s}$) and a **resource share of 1** (since `n_jobs=-1` saturates all CPU cores).
+
+### Baseline SCI Results (Python / CodeCarbon)
+
+| Boundary | Functional Unit ($R$) | Mean Energy $E$ (kWh) | Mean Duration $t$ (s) | Operational ($E \cdot I$) | Embodied ($M$) | SCI Score ($\text{gCO}_2\text{eq} / R$) |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| **Provider (Training)** | 1 training run | $1.7328 \times 10^{-6}$ | 0.3256 | $2.77 \times 10^{-4}$ | $6.19 \times 10^{-4}$ | **$8.9624 \times 10^{-4}$** |
+| **Consumer (Inference)** | 1,000 predictions | $2.8098 \times 10^{-7}$ | 0.0551 | $4.50 \times 10^{-5}$ | $1.05 \times 10^{-4}$ | **$1.5335 \times 10^{-5}$** |
+
+Because training is fast and lightweight, hardware embodied emissions ($M$) account for **69.1%** of the baseline training SCI, while operational electricity ($E \cdot I$) represents **30.9%**.
+
+### Carbon-Aware Simulation (GSF Impact Framework)
+
+To ensure a standardized, reproducible audit, the Carbon-Aware simulation was executed via the GSF **Impact Framework** (`manifest.yaml` $\rightarrow$ `output.yaml`). Total measurements over the 100 training loops (`duration = 32.56 s`, `energy = 0.00017328 kWh`) were passed with `training-runs = 100`. *(Note: The built-in `SciEmbodied` v1.1.1 plugin uses a default hardware profile of $1\,000\ \text{kgCO}_2\text{eq}$ over 4 years, yielding $M = 2.58 \times 10^{-3}\ \text{gCO}_2\text{eq/run}$.)*
+
+Five stylized grid profiles grounded in European grid ranges to test sensitivity across varying carbon intensities were simulated:
+
+| Scenario | Grid Intensity $I$ ($\text{gCO}_2\text{eq/kWh}$) | Operational ($E \cdot I$ / run) | Embodied ($M$ / run) | SCI ($\text{gCO}_2\text{eq/run}$) | $\Delta$ vs. Baseline |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| **Baseline (Belgium - Average)** | 160 | $2.77 \times 10^{-4}$ | $2.58 \times 10^{-3}$ | **$2.8584 \times 10^{-3}$** | — |
+| **Time Shift - Peak Demand (BE, 19:00)** | 280 | $4.85 \times 10^{-4}$ | $2.58 \times 10^{-3}$ | **$3.0664 \times 10^{-3}$** | **+7.3%** |
+| **Time Shift - Off-Peak (BE, 13:00)** | 85 | $1.47 \times 10^{-4}$ | $2.58 \times 10^{-3}$ | **$2.7285 \times 10^{-3}$** | **-4.5%** |
+| **Location Shift - Low-Carbon Cloud** | 30 | $5.20 \times 10^{-5}$ | $2.58 \times 10^{-3}$ | **$2.6332 \times 10^{-3}$** | **-7.9%** |
+| **Location Shift - High-Carbon Grid** | 550 | $9.53 \times 10^{-4}$ | $2.58 \times 10^{-3}$ | **$3.5342 \times 10^{-3}$** | **+23.6%** |
+
+### Discussion & Trade-offs
+
+* **Diminishing returns due to embodied carbon:** Even when shifting to a very low-carbon grid ($30\ \text{gCO}_2\text{eq/kWh}$), total SCI drops by only **7.9%** under the Impact Framework profile (and **25.1%** under the laptop profile) because fixed hardware amortization ($M$) dominates short CPU-bound workloads. Conversely, running on a high carbon grid ($550\ \text{gCO}_2\text{eq/kWh}$) increases total impact by **23.6%**.
+* **Temporal shifting trade-offs:** Delaying training from peak hours (19:00) to off-peak hours (13:00) cuts operational electricity emissions by **69.6%** ($\frac{4.85 \times 10^{-4} - 1.47 \times 10^{-4}}{4.85 \times 10^{-4}} = \frac{280 - 85}{280} \approx 69.6\%$) without infrastructure changes, corresponding to an **11.0%** reduction in total SCI ($3.0664 \times 10^{-3}$ vs. $2.7285 \times 10^{-3}\ \text{gCO}_2\text{eq}$). This introduces scheduling latency acceptable for periodic offline retraining, though unsuitable for real-time updates.
+* **Spatial shifting trade-offs:** Migrating compute to low-carbon regions yields the largest operational reduction, but introduces **GDPR and data sovereignty constraints** (as *Adult* contains sensitive personal attributes such as age, sex, and income), regional cloud pricing differences, and network data-transfer overhead.
 
 ## 3. Fairness
 Fairness metric chosen is the Equal opportunity.  
