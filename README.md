@@ -6,6 +6,8 @@ Group Letter. C
 
 Data found at: [https://archive.ics.uci.edu/dataset/2/adult](https://archive.ics.uci.edu/dataset/2/adult)
 
+Link to Repo. [https://github.com/Somsro/INFO-H420-Project/pull/2](https://github.com/Somsro/INFO-H420-Project/pull/2)
+
 # Project results
 
 ## 1. Classification & Age threshold
@@ -198,15 +200,13 @@ For the rest of the project, the private dataset will be used for the evaluation
 
 Here is a table showing the TPR for each group for the fair classifier and the private+fair classifier.
 
+| Classifier | Female, age_bin = 0 | Female, age_bin = 1 | Male, age_bin = 0 | Male, age_bin = 1 | Biggest gap |
+|---|---:|---:|---:|---:|---:|
+| Fair classifier | 0.514 | 0.546 | 0.597 | 0.592 | **0.084** |
+| Private+fair classifier | 0.514 | 0.485 | 0.597 | 0.599 | **0.115** |
 
-| Classifier              | Female, age_bin = 0 | Female, age_bin = 1 | Male, age_bin = 0 | Male, age_bin = 1 | Biggest gap |
-| ----------------------- | ------------------- | ------------------- | ----------------- | ----------------- | ----------- |
-| Fair classifier         | 0.514               | 0.546               | 0.597             | 0.592             | **0.084**   |
-| Private+fair classifier | 0.514               | 0.485               | 0.597             | 0.599             | **0.115**   |
-
-
-The group most affected by privacy was Female, age_bin = 1 (women aged 37 or older). The fair classifier had a TPR of 54.6%, while the private+fair classifier had a TPR of 48.5%. This group has the fewest samples (~4,900 individuals) in the dataset, which may contribute to its sensitivity to noise. In contrast, the TPR of male, age_bin = 0 stayed at 59.7%.  
-The biggest gap between the 4 TPRs increased from 8.4 to 11.5 percentage points, which shows that the privacy had a negative impact on the fairness of the model.
+The class that got the most affected by the privacy is the female, age_bin = 1 class (woman above the age threshold specified at the beginning). The fair classifier had a TPR of 54.6% meanwhile the private+fair classifier had a TPR of 48.5%. This makes sense since this class is the one with the least number of samples (~4900 individuals) in the dataset. So bringing noise to theses samples has a bigger impact on the model. On the contrary, the TPR of male, age_bin = 0 stayed at 59.7%.  
+The biggest gap between the 4 TPRs increased from 8.4% to 11.5% which shows that the privacy had a negative impact on the fairness of the model.
 
 ## 6. Explainability
 
@@ -371,12 +371,12 @@ Sweeping `age_threshold` across `[25, 30, 35, 37, 40, 45, 50, 55, 60]` highlight
 
 Finally, we evaluated how varying the LDP budget $\varepsilon$ affects real-test performance, true-group fairness (audited using the ground-truth `sex` and `age_bin` values), confident errors ($\text{confidence} \ge 0.90$), and TreeSHAP attributions for proxy features (`marital-status` + `relationship`) versus sensitive features (`sex` + `age_bin`):
 
-| $\varepsilon$ | Private Acc (real) | Private F1 (real) | Private TPR gap (real) | Private+Fair Acc | Private+Fair F1 | Private+Fair TPR gap (real) | Wrong & conf. ($\ge 0.9$) | Top-25 fixed by real sens. | Mean |SHAP| proxies | Mean |SHAP| sensitive |
-| ------------- | ------------------ | ----------------- | ---------------------- | ---------------- | --------------- | --------------------------- | ------------------------- | -------------------------- | ------------------- | --------------------- |
-| 0.5           | 0.8709             | 0.7056            | 0.1484                 | 0.8707           | 0.7041          | 0.1318                      | 115                       | 0.0%                       | 1.4086              | 0.1544                |
-| 1.0           | 0.8705             | 0.7034            | 0.1484                 | 0.8693           | 0.7035          | 0.1318                      | 116                       | 0.0%                       | 1.4234              | 0.1350                |
-| 2.0           | 0.8720             | 0.7097            | 0.1250                 | 0.8706           | 0.7034          | 0.1235                      | 110                       | 0.0%                       | 1.3863              | 0.1750                |
-| 5.0           | 0.8747             | 0.7156            | 0.1449                 | 0.8681           | 0.6959          | 0.1293                      | 107                       | 0.0%                       | 1.6472              | 0.1013                |
+| ε   | Private Acc (real) | Private F1 (real) | Private TPR gap (real) | Private+Fair Acc | Private+Fair F1 | Private+Fair TPR gap (real) | Wrong & conf. (≥0.9) | Top-25 fixed by real sens. | Mean abs SHAP (proxies) | Mean abs SHAP (sensitive) |
+| --- | ------------------ | ----------------- | ---------------------- | ---------------- | --------------- | --------------------------- | -------------------- | -------------------------- | ----------------------- | ------------------------- |
+| 0.5 | 0.8709             | 0.7056            | 0.1484                 | 0.8707           | 0.7041          | 0.1318                      | 115                  | 0.0%                       | 1.4086                  | 0.1544                    |
+| 1.0 | 0.8705             | 0.7034            | 0.1484                 | 0.8693           | 0.7035          | 0.1318                      | 116                  | 0.0%                       | 1.4234                  | 0.1350                    |
+| 2.0 | 0.8720             | 0.7097            | 0.1250                 | 0.8706           | 0.7034          | 0.1235                      | 110                  | 0.0%                       | 1.3863                  | 0.1750                    |
+| 5.0 | 0.8747             | 0.7156            | 0.1449                 | 0.8681           | 0.6959          | 0.1293                      | 107                  | 0.0%                       | 1.6472                    | 0.1013                    |
 
 - **Stability of utility and fairness across $\varepsilon$:** Real-test accuracy rises gradually from **0.8709** ($\varepsilon = 0.5$) to **0.8747** ($\varepsilon = 5.0$), while adding fairness mitigation (`Private+Fair`) consistently reduces the audited TPR gap across all privacy levels (e.g., from **0.1484** to **0.1318** at $\varepsilon = 1.0$, and from **0.1449** to **0.1293** at $\varepsilon = 5.0$).
 - **Proxy dominance over noisy sensitive attributes:** Across every $\varepsilon$ value, **0.0%** of the top-25 confident errors ($\text{confidence} \ge 0.90$) flip to the true label when restoring the original `sex` and `age_bin` values. Exact TreeSHAP attributions confirm why: on these high-confidence errors, proxy features (`marital-status` and `relationship`) carry **7.9x to 16.3x** more attribution weight (**1.3863–1.6472**) than `sex` and `age_bin` (**0.1013–0.1750**). Even when sensitive attributes are randomized for privacy, correlated household/marital features continue to drive the model's confident predictions.
