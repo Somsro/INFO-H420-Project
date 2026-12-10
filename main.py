@@ -6,6 +6,7 @@ from src.pipeline_elements.pipeline import *
 from src.pipeline_elements.fairness import *
 from src.pipeline_elements.privacy import *
 from src.pipeline_elements.explainablity import *
+from src.pipeline_elements.explainability_llm import *
 
 # Save all printed text and generated plots under results/
 RESULTS_DIR = Path("results")
@@ -67,18 +68,18 @@ evaluate(y_test, y_pred, to_print=True)
 """
 Question 3
 """
-# print("\n-----------------------------------------\nQuestion 3:")
-# print("Evaluation of the fairness metric on the classifier :")
-# evaluate_fairness(y_test, y_pred, X_test[SENSITIVE], to_print=True)
+print("\n-----------------------------------------\nQuestion 3:")
+print("Evaluation of the fairness metric on the classifier :")
+evaluate_fairness(y_test, y_pred, X_test[SENSITIVE], to_print=True)
 
-# print("Building fair classifier and predicting on the test set...")
-# Xt_test, fair_classifier = fair_train_transform(X_train, y_train, X_test)
-# y_pred_fair = fair_predict(fair_classifier, Xt_test)
-# print("Done.\n")
-# print("Evaluation of the fairness metric on the fair classifier :")
-# evaluate_fairness(y_test, y_pred_fair, X_test[SENSITIVE], to_print=True)
-# print("Evaluation of the fair classifier on the test set:")
-# evaluate(y_test, y_pred_fair, to_print=True)
+print("Building fair classifier and predicting on the test set...")
+Xt_test, fair_classifier = fair_train_transform(X_train, y_train, X_test)
+y_pred_fair = fair_predict(fair_classifier, Xt_test)
+print("Done.\n")
+print("Evaluation of the fairness metric on the fair classifier :")
+evaluate_fairness(y_test, y_pred_fair, X_test[SENSITIVE], to_print=True)
+print("Evaluation of the fair classifier on the test set:")
+evaluate(y_test, y_pred_fair, to_print=True)
 
 
 """
@@ -111,7 +112,7 @@ for eps in [0.1, 0.5, 1.0, 2.0]:
     print(f"\nAverage estimation error for eps {eps}:")
     print(sum(estimations_errors)/len(estimations_errors))
 
-(See the effect of epsilon in the readme)
+#(See the effect of epsilon in the readme)
 """
 
 #Arbitrary choice of epsilon for the rest of the project
@@ -142,21 +143,20 @@ Question 5
 """
 
 
-# print("\n-----------------------------------------\nQuestion 5:")
-# print("Building private+fair classifier and predicting on the private test set...")
-# Xt_test_private, private_fair_classifier = fair_train_transform(X_train_private, y_train_private, X_test_private)
-# y_pred_private_fair = fair_predict(private_fair_classifier, Xt_test_private)
-# print("Done.\n")
-# print("Evaluation of the fairness metric on the private+fair classifier (using the original test set):")
-# evaluate_fairness(y_test, y_pred_private_fair, X_test[SENSITIVE], to_print=True)
-# print("Evaluation of the fairness metric on the fair classifier (using the original test set):")
-# evaluate_fairness(y_test, y_pred_fair, X_test[SENSITIVE], to_print=True)
+print("\n-----------------------------------------\nQuestion 5:")
+print("Building private+fair classifier and predicting on the private test set...")
+Xt_test_private, private_fair_classifier = fair_train_transform(X_train_private, y_train_private, X_test_private)
+y_pred_private_fair = fair_predict(private_fair_classifier, Xt_test_private)
+print("Done.\n")
+print("Evaluation of the fairness metric on the private+fair classifier (using the original test set):")
+evaluate_fairness(y_test, y_pred_private_fair, X_test[SENSITIVE], to_print=True)
+print("Evaluation of the fairness metric on the fair classifier (using the original test set):")
+evaluate_fairness(y_test, y_pred_fair, X_test[SENSITIVE], to_print=True)
 
 
 """
 Question 6
 """
-
 
 print("\n-----------------------------------------\nQuestion 6:")
 print("Studying explainability of the private classifier...")
@@ -178,3 +178,24 @@ print("Done.\n")
 print(f"Results saved to: {RESULTS_DIR.resolve()}")
 print(f"  - text log: {RESULTS_DIR / 'run_log.txt'}")
 print(f"  - plots:    {PLOTS_DIR}")
+
+"""
+Question 7
+"""
+print("\n-----------------------------------------\nQuestion 7:")
+# We explain the private classifier (the one studied in question 6), with the private training set as reference.
+wrong = find_confident_wrong(private_classifier, X_test_private, y_test_private)
+print(f"{len(wrong)} instances of the private test set are wrong with a confidence >= 90%.")
+
+examples = {"Correct prediction": X_test_private.index[0], "Confident but wrong prediction": wrong.index[0]}
+for title, idx in examples.items():
+    x = X_test_private.loc[[idx]]
+    text, explanation, source = explain_in_natural_language(private_classifier, X_train_private, x, true_label=y_test_private.loc[idx])
+    print(f"\n{title} (person {idx}):")
+    print("Raw explanation (feature, value, contribution to the log-odds):")
+    for f in explanation["features"][:TOP_K]:
+        print(f"  {f['feature']:<15} {f['value']:<25} {f['contribution']:+.3f}")
+    print(f"Natural language explanation ({source}):\n{text}")
+    missing = check_faithfulness(text, explanation)
+    if missing:
+        print(f"Warning: the explanation does not mention {missing}")
