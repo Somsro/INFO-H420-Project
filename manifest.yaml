@@ -1,0 +1,99 @@
+name: adult-classifier-carbon-aware-simulation
+description: SCI evaluation and carbon-aware simulation (Exercise 2)
+initialize:
+  plugins:
+    embodied-carbon:
+      method: SciEmbodied
+      path: builtin
+      config:
+        device/emissions-embodied: 300000
+        device/expected-lifespan: 157788000
+    operational-carbon:
+      method: Multiply
+      path: builtin
+      config:
+        input-parameters:
+          - energy
+          - grid/carbon-intensity
+        output-parameter: operational-carbon
+    total-carbon:
+      method: Sum
+      path: builtin
+      config:
+        input-parameters:
+          - operational-carbon
+          - embodied-carbon
+        output-parameter: carbon
+    sci:
+      method: Sci
+      path: builtin
+      config:
+        functional-unit: training-runs
+
+tree:
+  children:
+    baseline-belgium-average:
+      pipeline:
+        compute:
+          - embodied-carbon
+          - operational-carbon
+          - total-carbon
+          - sci
+      inputs:
+        - timestamp: 2025-11-15T10:00:00.000Z
+          duration: 32.56
+          energy: 0.00017328
+          grid/carbon-intensity: 160
+          training-runs: 100
+    time-shift-belgium-peak:
+      pipeline:
+        compute:
+          - embodied-carbon
+          - operational-carbon
+          - total-carbon
+          - sci
+      inputs:
+        - timestamp: 2025-11-15T19:00:00.000Z
+          duration: 32.56
+          energy: 0.00017328
+          grid/carbon-intensity: 280
+          training-runs: 100
+    time-shift-belgium-offpeak-renewable:
+      pipeline:
+        compute:
+          - embodied-carbon
+          - operational-carbon
+          - total-carbon
+          - sci
+      inputs:
+        - timestamp: 2025-11-15T13:00:00.000Z
+          duration: 32.56
+          energy: 0.00017328
+          grid/carbon-intensity: 85
+          training-runs: 100
+    location-shift-low-carbon-cloud:
+      pipeline:
+        compute:
+          - embodied-carbon
+          - operational-carbon
+          - total-carbon
+          - sci
+      inputs:
+        - timestamp: 2025-11-15T10:00:00.000Z
+          duration: 32.56
+          energy: 0.00017328
+          grid/carbon-intensity: 30
+          training-runs: 100
+    location-shift-high-carbon-grid:
+      pipeline:
+        compute:
+          - embodied-carbon
+          - operational-carbon
+          - total-carbon
+          - sci
+      inputs:
+        - timestamp: 2025-11-15T10:00:00.000Z
+          duration: 32.56
+          energy: 0.00017328
+          grid/carbon-intensity: 550
+          training-runs: 100

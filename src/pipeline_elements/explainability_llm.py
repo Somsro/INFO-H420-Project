@@ -78,17 +78,19 @@ def explain_instance(clf, X_background, x):
     )[0]
     column_contributions = tree_contributions[:-1]
 
-    # Column names look like "cat__sex_Male", we map each column back to its original feature ("sex").
-    original_features = list(x.columns)
+    # Map encoded columns using fitted preprocessor metadata (same strategy as Question 6).
+    # TreeSHAP contributions are in log-odds space; they are not probability-space SHAP values.
+    from src.pipeline_elements.explainablity import _build_encoded_to_original_map
+
+    encoded_to_original = _build_encoded_to_original_map(prep)
+    if len(encoded_to_original) != len(column_contributions):
+        raise ValueError(
+            f"Encoded feature map length {len(encoded_to_original)} != "
+            f"TreeSHAP contributions {len(column_contributions)}."
+        )
     contributions = {}
-    for name, contribution in zip(prep.get_feature_names_out(), column_contributions):
-        column = name.split("__", 1)[1]
-        feature = next((f for f in original_features if column == f), None)
-        if feature is None:
-            feature = next((f for f in original_features if column.startswith(f + "_")), None)
-        if feature is None:
-            raise ValueError(f"Could not map transformed column {column!r} to an input feature.")
-        contributions[feature] = contributions.get(feature, 0.0) + contribution
+    for feature, contribution in zip(encoded_to_original, column_contributions):
+        contributions[feature] = contributions.get(feature, 0.0) + float(contribution)
 
 
     base_logit = float(tree_contributions[-1])
