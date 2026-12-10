@@ -207,5 +207,5 @@ The wrong prediction is explained by a single very large capital gain (φ = +13.
 - So a small local LLM makes the explanation much easier to read, but it can distort it. The explanation should always be shown with the underlying values (or checked automatically), and the LLM should not be trusted alone. A bigger model or one sentence per feature would reduce this risk.
 - The output of the LLM can change between runs (even with a low temperature), so the texts above can differ from a new run.
 
-# 8. Exploration
+## 8. Exploration
 TODO
