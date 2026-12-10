@@ -118,7 +118,6 @@ Question 5
 Question 6
 """
 
-
 print("\n-----------------------------------------\nQuestion 6:")
 print("Studying explainability of the private classifier...")
 # X_test has the real Age/Sex values (same indices as X_test_private thanks to the shared split seed).
@@ -136,4 +135,23 @@ study_private_classifier_explainability(
 )
 print("Done.\n")
 
+"""
+Question 7
+"""
+print("\n-----------------------------------------\nQuestion 7:")
+# We explain the private classifier (the one studied in question 6), with the private training set as reference.
+wrong = find_confident_wrong(private_classifier, X_test_private, y_test_private)
+print(f"{len(wrong)} instances of the private test set are wrong with a confidence >= 90%.")
 
+examples = {"Correct prediction": X_test_private.index[0], "Confident but wrong prediction": wrong.index[0]}
+for title, idx in examples.items():
+    x = X_test_private.loc[[idx]]
+    text, explanation, source = explain_in_natural_language(private_classifier, X_train_private, x, true_label=y_test_private.loc[idx])
+    print(f"\n{title} (person {idx}):")
+    print("Raw explanation (feature, value, contribution to the log-odds):")
+    for f in explanation["features"][:TOP_K]:
+        print(f"  {f['feature']:<15} {f['value']:<25} {f['contribution']:+.3f}")
+    print(f"Natural language explanation ({source}):\n{text}")
+    missing = check_faithfulness(text, explanation)
+    if missing:
+        print(f"Warning: the explanation does not mention {missing}")
