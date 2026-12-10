@@ -40,7 +40,7 @@ The Software Carbon Intensity (SCI) is evaluated using the Green Software Founda
 
 $$\text{SCI} = \frac{(E \cdot I) + M}{R}$$
 
-* **Energy & Duration Measurement (`CodeCarbon`):** Both training and test inference were averaged over **$N = 100$ loops**.
+* **Energy & Duration Measurement (`CodeCarbon`):** Both training and test inference were averaged over **$N = 100$ loops**.The measurements of E (energy consumption) and of duration were taken with the CodeCarbon library in Python on a laptop with Windows 11.
 * **System Boundaries & Functional Units ($R$):**
   * **Provider boundary (Training):** $R = 1\text{ training run}$, reflecting the cost borne by the model provider to produce an updated classifier.
   * **Consumer boundary (Inference):** $R = 1\,000\text{ predictions}$ ($R = 9.769$ units on the 9,769-row test set), normalizing per-query serving impact.
@@ -75,6 +75,7 @@ Five stylized grid profiles grounded in European grid ranges to test sensitivity
 * **Diminishing returns due to embodied carbon:** Even when shifting to a very low-carbon grid ($30\ \text{gCO}_2\text{eq/kWh}$), total SCI drops by only **7.9%** under the Impact Framework profile (and **25.1%** under the laptop profile) because fixed hardware amortization ($M$) dominates short CPU-bound workloads. Conversely, running on a high carbon grid ($550\ \text{gCO}_2\text{eq/kWh}$) increases total impact by **23.6%**.
 * **Temporal shifting trade-offs:** Delaying training from peak hours (19:00) to off-peak hours (13:00) cuts operational electricity emissions by **69.6%** ($\frac{4.85 \times 10^{-4} - 1.47 \times 10^{-4}}{4.85 \times 10^{-4}} = \frac{280 - 85}{280} \approx 69.6\%$) without infrastructure changes, corresponding to an **11.0%** reduction in total SCI ($3.0664 \times 10^{-3}$ vs. $2.7285 \times 10^{-3}\ \text{gCO}_2\text{eq}$). This introduces scheduling latency acceptable for periodic offline retraining, though unsuitable for real-time updates.
 * **Spatial shifting trade-offs:** Migrating compute to low-carbon regions yields the largest operational reduction, but introduces **GDPR and data sovereignty constraints** (as *Adult* contains sensitive personal attributes such as age, sex, and income), regional cloud pricing differences, and network data-transfer overhead.
+* **Training vs. inference scale:** While a single training run ($8.96 \times 10^{-4}\ \text{gCO}_2\text{eq}$) emits roughly **58.4×** more than 1,000 predictions ($1.53 \times 10^{-5}\ \text{gCO}_2\text{eq}$), continuous serving in production quickly becomes the dominant footprint once cumulative volume exceeds ~58,400 predictions.
 
 ## 3. Fairness
 Fairness metric chosen is the Equal opportunity.  
