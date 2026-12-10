@@ -1,0 +1,375 @@
+Best age threshold: 37
+
+
+
+-----------------------------------------
+Question 1:
+Building classifier and predicting on the test set...
+Done.
+
+Evaluation of the classifier on the test set:
+Accuracy: 0.8645785352372178
+F1 Score: 0.6843235504652827
+
+-----------------------------------------
+Question 3:
+Evaluation of the fairness metric on the classifier :
+Fairness metrics: sex     age_bin
+Female  0          0.444444
+        1          0.515337
+Male    0          0.551948
+        1          0.653021
+Name: true_positive_rate, dtype: float64
+Biggest gap: 0.2085769980506823
+Building fair classifier and predicting on the test set...
+Done.
+
+Evaluation of the fairness metric on the fair classifier :
+Fairness metrics: sex     age_bin
+Female  0          0.513889
+        1          0.546012
+Male    0          0.597403
+        1          0.591618
+Name: true_positive_rate, dtype: float64
+Biggest gap: 0.08351370851370854
+Evaluation of the fair classifier on the test set:
+Accuracy: 0.8578228159066482
+F1 Score: 0.6644927536231884
+
+-----------------------------------------
+Question 4:
+Computing the crosstab of the original dataset...
+age_bin     0      1
+sex                 
+Female   5841   4930
+Male     9982  11808
+Computing the crosstab of the private dataset...
+age_bin     0     1
+sex                
+Female   7495  7557
+Male     8700  8809
+Training a private classifier on the private dataset and predicting on the private test set...
+Done.
+
+Evaluation of the private classifier on the private test set...
+Accuracy: 0.8599723629663749
+F1 Score: 0.6676384839650146
+Done.
+
+Evaluation of the private classifier on the original test set...
+Accuracy: 0.8588975894365116
+F1 Score: 0.6664246823956442
+
+-----------------------------------------
+Question 5:
+Building private+fair classifier and predicting on the private test set...
+Done.
+
+Evaluation of the fairness metric on the private+fair classifier (using the original test set):
+Fairness metrics: sex     age_bin
+Female  0          0.513889
+        1          0.484663
+Male    0          0.597403
+        1          0.599415
+Name: true_positive_rate, dtype: float64
+Biggest gap: 0.11475262799124608
+Evaluation of the fairness metric on the fair classifier (using the original test set):
+Fairness metrics: sex     age_bin
+Female  0          0.513889
+        1          0.546012
+Male    0          0.597403
+        1          0.591618
+Name: true_positive_rate, dtype: float64
+Biggest gap: 0.08351370851370854
+
+-----------------------------------------
+Question 6:
+Studying explainability of the private classifier...
+0) Validating alignment between private and original test sets...
+  Alignment validation: PASSED
+1) Identifying wrong but highly confident predictions...
+Test observations: 6513
+Incorrect predictions: 912
+Highly confident incorrect predictions (threshold=0.9): 90
+  Highly confident false positives  (true<=50K, pred>50K): 2
+  Highly confident false negatives  (true>50K, pred<=50K): 88
+Instances selected for detailed explanation: 5
+       true_label  pred_label  confidence     sex  age_bin
+23273           1           0    0.998895    Male        1
+25149           1           0    0.997756  Female        0
+13229           1           0    0.995763    Male        1
+14993           1           0    0.993605  Female        0
+8897            1           0    0.992803  Female        1
+
+2) Explaining selected instances with SHAP...
+  Note: SHAP explains P(>50K) in probability space. One-hot columns are perturbed independently; grouped categorical contributions sum encoded SHAP values and are not identical to Shapley values over the original categoricals.
+
+SHAP explanation for instance 23273:
+  true=>50K, pred=<=50K, confidence=0.999
+  Actual P(>50K)=0.001105; SHAP base+sum=0.001105
+  Local-accuracy validation: PASSED
+  Top feature contributions (toward P(>50K)):
+    marital-status       -0.0680 (pushes <=50K)
+    capital-gain         -0.0460 (pushes <=50K)
+    relationship         -0.0325 (pushes <=50K)
+    hours-per-week       -0.0303 (pushes <=50K)
+    occupation           -0.0219 (pushes <=50K)
+    education-num        -0.0113 (pushes <=50K)
+    workclass            -0.0030 (pushes <=50K)
+    capital-loss         -0.0025 (pushes <=50K)
+  Saved plot: results\plots\shap_waterfall_instance_23273.png
+
+SHAP explanation for instance 25149:
+  true=>50K, pred=<=50K, confidence=0.998
+  Actual P(>50K)=0.002244; SHAP base+sum=0.002244
+  Local-accuracy validation: PASSED
+  Top feature contributions (toward P(>50K)):
+    marital-status       -0.0491 (pushes <=50K)
+    capital-gain         -0.0488 (pushes <=50K)
+    education-num        -0.0432 (pushes <=50K)
+    occupation           -0.0290 (pushes <=50K)
+    native-country       -0.0246 (pushes <=50K)
+    hours-per-week       -0.0085 (pushes <=50K)
+    workclass            -0.0041 (pushes <=50K)
+    capital-loss         -0.0029 (pushes <=50K)
+  Saved plot: results\plots\shap_waterfall_instance_25149.png
+
+SHAP explanation for instance 13229:
+  true=>50K, pred=<=50K, confidence=0.996
+  Actual P(>50K)=0.004237; SHAP base+sum=0.004237
+  Local-accuracy validation: PASSED
+  Top feature contributions (toward P(>50K)):
+    hours-per-week       -0.0830 (pushes <=50K)
+    marital-status       -0.0686 (pushes <=50K)
+    capital-gain         -0.0501 (pushes <=50K)
+    education-num        +0.0323 (pushes >50K)
+    occupation           -0.0295 (pushes <=50K)
+    native-country       -0.0049 (pushes <=50K)
+    capital-loss         -0.0033 (pushes <=50K)
+    relationship         +0.0026 (pushes >50K)
+  Saved plot: results\plots\shap_waterfall_instance_13229.png
+
+SHAP explanation for instance 14993:
+  true=>50K, pred=<=50K, confidence=0.994
+  Actual P(>50K)=0.006395; SHAP base+sum=0.006395
+  Local-accuracy validation: PASSED
+  Top feature contributions (toward P(>50K)):
+    marital-status       -0.1130 (pushes <=50K)
+    relationship         -0.0725 (pushes <=50K)
+    capital-gain         -0.0479 (pushes <=50K)
+    education-num        +0.0372 (pushes >50K)
+    hours-per-week       -0.0197 (pushes <=50K)
+    occupation           +0.0166 (pushes >50K)
+    workclass            -0.0051 (pushes <=50K)
+    capital-loss         -0.0033 (pushes <=50K)
+  Saved plot: results\plots\shap_waterfall_instance_14993.png
+
+SHAP explanation for instance 8897:
+  true=>50K, pred=<=50K, confidence=0.993
+  Actual P(>50K)=0.007197; SHAP base+sum=0.007197
+  Local-accuracy validation: PASSED
+  Top feature contributions (toward P(>50K)):
+    marital-status       -0.0885 (pushes <=50K)
+    capital-gain         -0.0517 (pushes <=50K)
+    occupation           -0.0364 (pushes <=50K)
+    education-num        -0.0164 (pushes <=50K)
+    hours-per-week       -0.0108 (pushes <=50K)
+    relationship         +0.0065 (pushes >50K)
+    capital-loss         -0.0039 (pushes <=50K)
+    age_bin              -0.0030 (pushes <=50K)
+  Saved plot: results\plots\shap_waterfall_instance_8897.png
+
+3) Explaining selected instances with LIME...
+  Note: LIME explains the predicted class; SHAP explains P(>50K). Signs/magnitudes are not directly comparable, especially for false negatives.
+
+LIME explanation for instance 23273 (toward predicted class <=50K):
+  Local surrogate fidelity (R^2): 0.6482
+    capital-gain <= 0.00                     +0.7034
+    marital-status=Never-married             +0.1266
+    hours-per-week <= 40.00                  +0.0807
+    relationship=Own-child                   +0.0679
+    occupation=Other-service                 +0.0463
+    capital-loss <= 0.00                     +0.0183
+    9.00 < education-num <= 10.00            -0.0115
+    workclass=Private                        +0.0093
+
+LIME explanation for instance 25149 (toward predicted class <=50K):
+  Local surrogate fidelity (R^2): 0.6464
+    capital-gain <= 0.00                     +0.6857
+    marital-status=Never-married             +0.1254
+    education-num <= 9.00                    +0.0939
+    hours-per-week <= 40.00                  +0.0778
+    occupation=Farming-fishing               +0.0565
+    native-country=Mexico                    +0.0405
+    capital-loss <= 0.00                     +0.0391
+    relationship=Not-in-family               -0.0179
+
+LIME explanation for instance 13229 (toward predicted class <=50K):
+  Local surrogate fidelity (R^2): 0.6527
+    capital-gain <= 0.00                     +0.7138
+    marital-status=Never-married             +0.1300
+    hours-per-week <= 40.00                  +0.0878
+    capital-loss <= 0.00                     +0.0660
+    native-country=Japan                     -0.0568
+    occupation=Other-service                 +0.0507
+    10.00 < education-num <= 13.00           -0.0348
+    relationship=Not-in-family               -0.0189
+
+LIME explanation for instance 14993 (toward predicted class <=50K):
+  Local surrogate fidelity (R^2): 0.6363
+    capital-gain <= 0.00                     +0.7027
+    marital-status=Never-married             +0.1256
+    hours-per-week <= 40.00                  +0.0872
+    relationship=Own-child                   +0.0701
+    10.00 < education-num <= 13.00           -0.0441
+    capital-loss <= 0.00                     +0.0372
+    native-country=United-States             -0.0242
+    occupation=Prof-specialty                -0.0211
+
+LIME explanation for instance 8897 (toward predicted class <=50K):
+  Local surrogate fidelity (R^2): 0.5899
+    capital-gain <= 0.00                     +0.6899
+    marital-status=Never-married             +0.1215
+    40.00 < hours-per-week <= 45.00          -0.0470
+    occupation=Other-service                 +0.0430
+    capital-loss <= 0.00                     +0.0351
+    native-country=United-States             -0.0213
+    9.00 < education-num <= 10.00            -0.0173
+    relationship=Not-in-family               -0.0090
+
+4) Generating DiCE counterfactuals (keeping sex/age_bin fixed)...
+  Note: DiCE uses random search; counterfactuals are not necessarily minimal, realistic, or actionable.
+
+DiCE counterfactuals for instance 23273 (sex/age_bin kept fixed):
+             education-num  capital-gain  capital-loss  hours-per-week workclass marital-status     occupation relationship                race   sex native-country  age_bin  income  proba_<=50K  proba_>50K   changed_features
+query_23273             10             0             0              32   Private  Never-married  Other-service    Own-child               White  Male  United-States        1       0     0.998895    0.001105                NaN
+CF[0]_23273             10         42391             0              32   Private  Never-married  Other-service    Own-child               White  Male  United-States        1       1     0.293652    0.706348       capital-gain
+CF[1]_23273             10         71626             0              32   Private  Never-married  Other-service    Own-child               White  Male  United-States        1       1     0.293652    0.706348       capital-gain
+CF[2]_23273             10         74591             0              32   Private  Never-married  Other-service    Own-child  Amer-Indian-Eskimo  Male  United-States        1       1     0.325205    0.674795  capital-gain,race
+  Valid counterfactuals generated: 3 (requested 3)
+  Counterfactuals that flip the prediction: 3/3
+  Query P(pred=<=50K)=0.9989
+  CF[0] changed (1): ['capital-gain']; P(>50K)=0.7063; flip=True
+  CF[1] changed (1): ['capital-gain']; P(>50K)=0.7063; flip=True
+  CF[2] changed (2): ['capital-gain', 'race']; P(>50K)=0.6748; flip=True
+  Single-feature counterfactuals: 2/3
+
+DiCE counterfactuals for instance 25149 (sex/age_bin kept fixed):
+             education-num  capital-gain  capital-loss  hours-per-week workclass marital-status       occupation   relationship                race     sex native-country  age_bin  income  proba_<=50K  proba_>50K           changed_features
+query_25149              4             0             0              40   Private  Never-married  Farming-fishing  Not-in-family               White  Female         Mexico        0       0     0.997756    0.002244                        NaN
+CF[0]_25149              4         97260             0              40   Private  Never-married            Sales  Not-in-family               White  Female         Mexico        0       1     0.026278    0.973722    capital-gain,occupation
+CF[1]_25149              4         83116             0              40   Private  Never-married  Farming-fishing  Not-in-family  Amer-Indian-Eskimo  Female         Mexico        0       1     0.113273    0.886727          capital-gain,race
+CF[2]_25149              4         76942          3319              40   Private  Never-married  Farming-fishing  Not-in-family               White  Female         Mexico        0       1     0.077011    0.922989  capital-gain,capital-loss
+  Valid counterfactuals generated: 3 (requested 3)
+  Counterfactuals that flip the prediction: 3/3
+  Query P(pred=<=50K)=0.9978
+  CF[0] changed (2): ['capital-gain', 'occupation']; P(>50K)=0.9737; flip=True
+  CF[1] changed (2): ['capital-gain', 'race']; P(>50K)=0.8867; flip=True
+  CF[2] changed (2): ['capital-gain', 'capital-loss']; P(>50K)=0.9230; flip=True
+
+DiCE counterfactuals for instance 13229 (sex/age_bin kept fixed):
+             education-num  capital-gain  capital-loss  hours-per-week workclass marital-status     occupation   relationship                race   sex native-country  age_bin  income  proba_<=50K  proba_>50K           changed_features
+query_13229             13             0             0              21   Private  Never-married  Other-service  Not-in-family  Asian-Pac-Islander  Male          Japan        1       0     0.995763    0.004237                        NaN
+CF[0]_13229             13         55196             0              21   Private  Never-married          Sales  Not-in-family  Asian-Pac-Islander  Male          Japan        1       1     0.037618    0.962382    capital-gain,occupation
+CF[1]_13229             13         27045             0              21   Private  Never-married  Other-service        Husband  Asian-Pac-Islander  Male          Japan        1       1     0.032071    0.967929  capital-gain,relationship
+CF[2]_13229             13         51977             0              21   Private  Never-married  Other-service  Not-in-family  Asian-Pac-Islander  Male          Japan        1       1     0.090714    0.909286               capital-gain
+  Valid counterfactuals generated: 3 (requested 3)
+  Counterfactuals that flip the prediction: 3/3
+  Query P(pred=<=50K)=0.9958
+  CF[0] changed (2): ['capital-gain', 'occupation']; P(>50K)=0.9624; flip=True
+  CF[1] changed (2): ['capital-gain', 'relationship']; P(>50K)=0.9679; flip=True
+  CF[2] changed (1): ['capital-gain']; P(>50K)=0.9093; flip=True
+  Single-feature counterfactuals: 1/3
+
+DiCE counterfactuals for instance 14993 (sex/age_bin kept fixed):
+             education-num  capital-gain  capital-loss  hours-per-week workclass marital-status      occupation relationship                race     sex native-country  age_bin  income  proba_<=50K  proba_>50K           changed_features
+query_14993             13             0             0              35   Private  Never-married  Prof-specialty    Own-child               White  Female  United-States        0       0     0.993605    0.006395                        NaN
+CF[0]_14993             13          4758             0              35   Private  Never-married  Prof-specialty    Unmarried               White  Female  United-States        0       1     0.336780    0.663220  capital-gain,relationship
+CF[1]_14993             13         28033             0              35   Private  Never-married  Prof-specialty    Own-child  Asian-Pac-Islander  Female  United-States        0       1     0.055528    0.944472          capital-gain,race
+CF[2]_14993             13         22701             0              35   Private  Never-married  Prof-specialty    Own-child               White  Female  United-States        0       1     0.050253    0.949747               capital-gain
+  Valid counterfactuals generated: 3 (requested 3)
+  Counterfactuals that flip the prediction: 3/3
+  Query P(pred=<=50K)=0.9936
+  CF[0] changed (2): ['capital-gain', 'relationship']; P(>50K)=0.6632; flip=True
+  CF[1] changed (2): ['capital-gain', 'race']; P(>50K)=0.9445; flip=True
+  CF[2] changed (1): ['capital-gain']; P(>50K)=0.9497; flip=True
+  Single-feature counterfactuals: 1/3
+
+DiCE counterfactuals for instance 8897 (sex/age_bin kept fixed):
+            education-num  capital-gain  capital-loss  hours-per-week workclass marital-status     occupation   relationship   race     sex native-country  age_bin  income  proba_<=50K  proba_>50K            changed_features
+query_8897             10             0             0              41   Private  Never-married  Other-service  Not-in-family  White  Female  United-States        1       0     0.992803    0.007197                         NaN
+CF[0]_8897             10         97260             0              41   Private  Never-married          Sales  Not-in-family  White  Female  United-States        1       1     0.016112    0.983888     capital-gain,occupation
+CF[1]_8897             12         93252             0              41   Private  Never-married  Other-service  Not-in-family  White  Female  United-States        1       1     0.045053    0.954947  education-num,capital-gain
+CF[2]_8897             12         77792             0              41   Private  Never-married  Other-service  Not-in-family  White  Female  United-States        1       1     0.045053    0.954947  education-num,capital-gain
+  Valid counterfactuals generated: 3 (requested 3)
+  Counterfactuals that flip the prediction: 3/3
+  Query P(pred=<=50K)=0.9928
+  CF[0] changed (2): ['capital-gain', 'occupation']; P(>50K)=0.9839; flip=True
+  CF[1] changed (2): ['education-num', 'capital-gain']; P(>50K)=0.9549; flip=True
+  CF[2] changed (2): ['education-num', 'capital-gain']; P(>50K)=0.9549; flip=True
+
+DiCE feature-change summary (across all generated counterfactuals):
+  capital-gain         changed in 15/15 CFs
+  occupation           changed in 3/15 CFs
+  race                 changed in 3/15 CFs
+  education-num        changed in 2/15 CFs
+  relationship         changed in 2/15 CFs
+  capital-loss         changed in 1/15 CFs
+  Single-feature CFs: 4/15; flips: 15/15
+
+5) Checking whether noisy Age/Sex caused the confident mistakes (all highly confident errors)...
+
+Investigation: are noisy Age/Sex responsible for wrong+confident predictions?
+  Analyzed highly confident incorrect predictions: 90
+  Noise patterns: none=39 (43.3%), age_only=18 (20.0%), sex_only=20 (22.2%), both=13 (14.4%)
+  Corrected by restoring only age_bin: 0 (0.0%)
+  Corrected by restoring only sex: 0 (0.0%)
+  Corrected by restoring both: 0 (0.0%)
+  Still wrong, no longer highly confident: 4 (4.4%)
+  Still wrong and highly confident: 86 (95.6%)
+  Among instances with any sensitive noise (n=51): corrected=0.0%, still confident errors=92.2%
+  True-class probability change after restoring both: mean=+0.000972, median=+0.000000, max improvement=+0.054017, max deterioration=-0.018212
+  True-class P direction: increased=27, decreased=24, unchanged=39
+  Note: this experiment measures the inference-time effect of noisy Sex/Age. It does not isolate how privacy noise shaped the relationships learned at training time.
+
+Detailed restoration table for the selected explanation instances:
+       true_label  sex_noisy  age_bin_noisy  private_pred  private_confidence  private_true_class_proba  age_only_correct  sex_only_correct  both_correct               both_outcome  both_delta_true_proba
+index                                                                                                                                                                                                      
+23273           1      False           True             0            0.998895                  0.001105             False             False         False  still_wrong_and_confident               0.000298
+25149           1       True          False             0            0.997756                  0.002244             False             False         False  still_wrong_and_confident              -0.000093
+13229           1       True          False             0            0.995763                  0.004237             False             False         False  still_wrong_and_confident               0.000470
+14993           1      False          False             0            0.993605                  0.006395             False             False         False  still_wrong_and_confident               0.000000
+8897            1      False           True             0            0.992803                  0.007197             False             False         False  still_wrong_and_confident               0.003761
+
+Structured Question 6 results saved under: C:\Users\Regina\INFO-H420-Project\results\question6
+Done.
+
+Results saved to: C:\Users\Regina\INFO-H420-Project\results
+  - text log: results\run_log.txt
+  - plots:    results\plots
+  - question6 tables: results\question6
+
+-----------------------------------------
+Question 7:
+90 instances of the private test set are wrong with a confidence >= 90%.
+
+Correct prediction (person 15548):
+Raw explanation (feature, value, contribution to the log-odds):
+  marital-status  Married-spouse-absent     -1.106
+  education-num   8                         -0.781
+  hours-per-week  56                        +0.657
+  occupation      Handlers-cleaners         -0.604
+  native-country  Dominican-Republic        -0.476
+Natural language explanation (llm):
+The model predicts that this person earns 50K or less per year, with a high level of confidence. The most important factors that influenced this prediction are the person's marital status, with being married and absent from their spouse pushing them towards this outcome. Education level and hours worked per week also played a role, with more education and fewer hours pushing them towards earning less. The person's occupation and country of origin also had a moderate impact, with certain jobs and countries of origin associated with lower earnings.
+Warning: the explanation does not mention ['years of education']
+
+Confident but wrong prediction (person 23273):
+Raw explanation (feature, value, contribution to the log-odds):
+  marital-status  Never-married             -2.138
+  relationship    Own-child                 -1.286
+  hours-per-week  32                        -0.816
+  occupation      Other-service             -0.776
+  education-num   10                        -0.275
+Natural language explanation (llm):
+The model predicts that this person earns 50K or less per year, but surprisingly, they actually earn more than 50K. The model's confidence in this prediction is extremely high, over 99%. The most influential factors in this prediction are the person's marital status, role in the household, hours worked per week, occupation, and years of education. Specifically, being never-married, having a role in the household, working 32 hours a week, having an occupation other than service, and having 10 years of education all pushed the prediction in the direction of earning 50K or less, with the first two factors having the strongest influence.

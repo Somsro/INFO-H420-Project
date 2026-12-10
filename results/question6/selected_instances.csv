@@ -1,0 +1,6 @@
+,education-num,capital-gain,capital-loss,hours-per-week,workclass,marital-status,occupation,relationship,race,sex,native-country,age_bin,true_label,pred_label,confidence,proba_<=50K,proba_>50K
+23273,10,0,0,32,Private,Never-married,Other-service,Own-child,White,Male,United-States,1,1,0,0.99889535,0.99889535,0.001104635
+25149,4,0,0,40,Private,Never-married,Farming-fishing,Not-in-family,White,Female,Mexico,0,1,0,0.99775624,0.99775624,0.0022437582
+13229,13,0,0,21,Private,Never-married,Other-service,Not-in-family,Asian-Pac-Islander,Male,Japan,1,1,0,0.99576336,0.99576336,0.0042366157
+14993,13,0,0,35,Private,Never-married,Prof-specialty,Own-child,White,Female,United-States,0,1,0,0.9936046,0.9936046,0.0063954103
+8897,10,0,0,41,Private,Never-married,Other-service,Not-in-family,White,Female,United-States,1,1,0,0.99280334,0.99280334,0.00719668
