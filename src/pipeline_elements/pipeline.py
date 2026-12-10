@@ -3,20 +3,36 @@ from sklearn.model_selection import train_test_split
 from sklearn.compose import ColumnTransformer
 from sklearn.preprocessing import OneHotEncoder, StandardScaler
 from sklearn.pipeline import Pipeline
-from sklearn.linear_model import LogisticRegression
+from xgboost import XGBClassifier
 from sklearn.metrics import accuracy_score, f1_score, classification_report
 
-AGE_THRESHOLD = 39 #If age >= 39, then age_bin feature will be 1, else 0
+AGE_THRESHOLD = 37 #If age >= 37, then age_bin feature will be 1, else 0
 #Do not change the value, it was given by seek_best_age_threshold function.
 
 CUTTING_SEED = 43 #Used to seperate dataset into training, validation and test.
 
 MISSING_COLUMNS = ["workclass", "occupation", "native-country"] #Columns with missing values
 
-MAX_ITER = 1000 #Max number of iterations for the Logistic Regression model.
+N_ESTIMATORS = 100 #Number of boosting rounds for the XGBoost model.
+MAX_DEPTH = 6 #Maximum tree depth for the XGBoost model.
+LEARNING_RATE = 0.1 #Learning rate (eta) for the XGBoost model.
 NUM = ["education-num", "capital-gain", "capital-loss", "hours-per-week"] #Numerical features
 CAT = ["workclass", "marital-status", "occupation", "relationship", "race", "sex", "native-country"] #Categorical features
 BIN = ["age_bin"] #Binary features
+
+
+def build_xgb_classifier(n_estimators=N_ESTIMATORS, max_depth=MAX_DEPTH, learning_rate=LEARNING_RATE):
+    """
+    Build an XGBoost classifier with the project default hyperparameters.
+    """
+    return XGBClassifier(
+        n_estimators=n_estimators,
+        max_depth=max_depth,
+        learning_rate=learning_rate,
+        random_state=CUTTING_SEED,
+        eval_metric="logloss",
+        n_jobs=-1,
+    )
 
 def binarize_age(df, age_threshold=AGE_THRESHOLD):
     """
@@ -102,7 +118,7 @@ def train_model(X_train, y_train, num=NUM, cat=CAT, bin=BIN):
     """
 
     prep = build_preprocessor(num, cat, bin)
-    clf = Pipeline([("prep", prep), ("model", LogisticRegression(max_iter=MAX_ITER))])
+    clf = Pipeline([("prep", prep), ("model", build_xgb_classifier())])
     clf.fit(X_train, y_train)
     return clf
 
@@ -163,7 +179,7 @@ def seek_best_age_threshold(file_path):
         X_train, X_val, X_test, y_train, y_val, y_test = split_data_60_20_20(df_binarized)
         clf = train_model(X_train, y_train, NUM, CAT, BIN)
         y_pred = predict(clf, X_val)
-        _, f1, _ = evaluate(y_val, y_pred)
+        _, f1 = evaluate(y_val, y_pred)
 
         if f1 > best_f1:
             best_f1 = f1
@@ -174,5 +190,5 @@ def seek_best_age_threshold(file_path):
 
 """
 print(seek_best_age_threshold("data/adult.csv")) #Find the best age threshold for binarizing the age feature in the dataset.
-(it returns 39)
+(it returns 37)
 """

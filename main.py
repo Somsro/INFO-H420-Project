@@ -1,7 +1,8 @@
-from pipeline import *
-from fairness import *
-from privacy import *
-from explainability_llm import *
+from src.pipeline_elements.pipeline import *
+from src.pipeline_elements.fairness import *
+from src.pipeline_elements.privacy import *
+from src.pipeline_elements.explainablity import *
+from src.pipeline_elements.explainability_llm import *
 
 df = load_data("data/adult.csv")
 X_train, X_val, X_test, y_train, y_val, y_test = split_data_60_20_20(df)
@@ -72,7 +73,7 @@ for eps in [0.1, 0.5, 1.0, 2.0]:
     print(f"\nAverage estimation error for eps {eps}:")
     print(sum(estimations_errors)/len(estimations_errors))
 
-(See the effect of epsilon in the readme)
+#(See the effect of epsilon in the readme)
 """
 
 #Arbitrary choice of epsilon for the rest of the project
@@ -112,6 +113,28 @@ print("Evaluation of the fairness metric on the private+fair classifier (using t
 evaluate_fairness(y_test, y_pred_private_fair, X_test[SENSITIVE], to_print=True)
 print("Evaluation of the fairness metric on the fair classifier (using the original test set):")
 evaluate_fairness(y_test, y_pred_fair, X_test[SENSITIVE], to_print=True)
+
+
+"""
+Question 6
+"""
+
+print("\n-----------------------------------------\nQuestion 6:")
+print("Studying explainability of the private classifier...")
+# X_test has the real Age/Sex values (same indices as X_test_private thanks to the shared split seed).
+study_private_classifier_explainability(
+    private_classifier=private_classifier,
+    X_train_private=X_train_private,
+    y_train_private=y_train_private,
+    X_test_private=X_test_private,
+    y_test_private=y_test_private,
+    X_test_real=X_test,
+    confidence_threshold=CONFIDENCE_THRESHOLD,
+    top_k=5,
+    show_plots=True,
+    to_print=True,
+)
+print("Done.\n")
 
 """
 Question 7
