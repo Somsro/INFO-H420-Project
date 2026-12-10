@@ -193,3 +193,76 @@ The wrong prediction is explained by a single very large capital gain (φ = +13.
 - The second text contains an error : it says that being married pushes "moderately towards 50K or less", whereas φ = +1.384 pushes strongly towards more than 50K. The LLM merged two features with opposite directions in one sentence. Our faithfulness check does not detect it, because it only checks that the features are mentioned, not their direction.
 - So a small local LLM makes the explanation much easier to read, but it can distort it. The explanation should always be shown with the underlying values (or checked automatically), and the LLM should not be trusted alone. A bigger model or one sentence per feature would reduce this risk.
 - The output of the LLM can change between runs (even with a low temperature), so the texts above can differ from a new run.
+
+## Free exploration (question 8)
+
+For our free exploration (implemented in `q8_exploration.py`), we investigated three Responsible Data Science questions across the full UCI Adult dataset (48,842 instances fetched via `ucimlrepo`):
+1. **Intersectional fairness** beyond the monitored `["sex", "age_bin"]` attributes.
+2. **Preprocessing and thresholding bias** introduced by `"Unknown"` missing-value imputation and the choice of `AGE_THRESHOLD = 37`.
+3. **Privacy–fairness–explainability interactions** across varying Local Differential Privacy (LDP) budgets ($\varepsilon \in \{0.5, 1.0, 2.0, 5.0\}$).
+
+### 1. Intersectional fairness beyond `(sex, age_bin)`
+
+While constraining `ExponentiatedGradient` with `TruePositiveRateParity` on `["sex", "age_bin"]` cuts the monitored Equal Opportunity (TPR) gap nearly in half—from **0.1518** down to **0.0813**—auditing unmonitored and intersectional subgroups shows that fairness does not automatically transfer:
+
+| Evaluation slice | Baseline TPR gap | Fair classifier TPR gap | Change |
+|---|---:|---:|---:|
+| Monitored: `["sex", "age_bin"]` | 0.1518 | 0.0813 | −0.0705 |
+| Unmonitored: `race` | 0.3155 | 0.3750 | +0.0595 |
+| Intersectional: `(sex, race, age_bin)` ($n \ge 30$) | 0.3613 | 0.3000 | −0.0613 |
+
+- **Unmonitored `race` disparity worsens:** Because `race` is not included in the fairness constraint, the TPR gap across racial groups increases from **0.3155** to **0.3750**. Specifically, `Black` TPR drops from **0.6154** to **0.5641**, `Asian-Pac-Islander` TPR drops from **0.6905** to **0.6190**, and `Amer-Indian-Eskimo` stays at **0.3750**.
+- **Hidden intersectional gaps:** Slicing by `(sex, race, age_bin)` (for test groups with $n \ge 30$) leaves a **0.3000** TPR gap even after mitigation. For instance, `Female, Asian-Pac-Islander, age_bin = 1` remains at **0.5000** TPR (selection rate **0.1220**), and `Male, Black, age_bin = 1` drops from **0.6197** to **0.5211**, whereas `Female, Black, age_bin = 0` sits at **0.8000**.
+- **Takeaway:** Auditing and mitigating bias solely on marginal protected attributes (`sex`, `age_bin`) can leave substantial disparities intact for unmonitored and intersectional minorities.
+
+### 2. Preprocessing skew (`"Unknown"`) and thresholding trade-offs (`AGE_THRESHOLD = 37`)
+
+#### Demographic skew in missing values (`"Unknown"`)
+Replacing missing values (`?` / `NaN`) in `workclass`, `occupation`, and `native-country` with `"Unknown"` affects demographic groups unevenly:
+
+| Group attribute | Subgroup | Count | Any `"Unknown"` | `workclass` unk. | `occupation` unk. | `native-country` unk. | `>50K` rate |
+|---|---|---:|---:|---:|---:|---:|---:|
+| **Sex** | Female | 16,192 | 9.25% | 7.84% | 7.86% | 1.53% | 10.93% |
+| **Sex** | Male | 32,650 | 6.50% | 4.68% | 4.70% | 1.87% | 30.38% |
+| **Race** | White | 41,762 | 6.85% | 5.53% | 5.55% | 1.37% | 25.40% |
+| **Race** | Amer-Indian-Eskimo | 470 | 7.45% | 7.45% | 7.45% | 0.00% | 11.70% |
+| **Race** | Black | 4,685 | 9.75% | 6.96% | 7.02% | 2.82% | 12.08% |
+| **Race** | Other | 406 | 13.05% | 7.64% | 7.64% | 5.91% | 12.32% |
+| **Race** | Asian-Pac-Islander | 1,519 | 14.22% | 6.32% | 6.32% | 8.43% | 26.93% |
+| **Age** | `age_bin = 0` (`< 37`) | 23,694 | 8.00% | 6.37% | 6.42% | 1.72% | 12.44% |
+| **Age** | `age_bin = 1` (`>= 37`) | 25,148 | 6.86% | 5.13% | 5.13% | 1.79% | 34.75% |
+
+- Missingness is **not Missing Completely at Random (MCAR)**: women have higher missingness than men (**9.25%** vs. **6.50%**), and `Asian-Pac-Islander` (**14.22%**) and `Other` (**13.05%**) have more than double the missingness rate of `White` (**6.85%**), largely driven by missing `native-country` (**8.43%** vs. **1.37%**).
+- **Accuracy vs. F1 divergence on incomplete rows:** On the test set, rows with `"Unknown"` ($n = 713$) achieve higher raw accuracy (**0.9088** vs. **0.8704** on complete rows, $n = 9,056$) but a much lower F1 score (**0.6199** vs. **0.7156**). Because missing employment attributes strongly correlate with lower `>50K` prevalence, the classifier defaults more heavily to `<=50K` on incomplete records.
+
+#### Age binarization threshold sweep
+Sweeping `age_threshold` across `[25, 30, 35, 37, 40, 45, 50, 55, 60]` highlights how an F1-driven threshold affects group disparity:
+
+| `age_threshold` | Test Accuracy | Test F1 | TPR gap `["sex", "age_bin"]` | TPR gap (`age_bin` only) |
+|---:|---:|---:|---:|---:|
+| 25 | 0.8715 | 0.7094 | 0.3609 | 0.2569 |
+| 30 | 0.8713 | 0.7081 | 0.2926 | 0.2387 |
+| 35 | 0.8735 | 0.7139 | 0.1527 | 0.1240 |
+| **37 (chosen)** | **0.8732** | **0.7118** | **0.1518** | **0.1149** |
+| 40 | 0.8724 | 0.7082 | 0.1386 | 0.1066 |
+| 45 | 0.8692 | 0.7024 | 0.1241 | 0.0542 |
+| 50 | 0.8714 | 0.7068 | 0.1407 | 0.0024 |
+| 55 | 0.8719 | 0.7078 | 0.1916 | 0.0402 |
+| 60 | 0.8710 | 0.7051 | 0.2807 | 0.1174 |
+
+- `AGE_THRESHOLD = 37` sits near the utility peak (**F1 = 0.7118**, **Accuracy = 0.8732**) while avoiding the severe disparities seen at extreme thresholds (`25` gives a **0.3609** gap; `60` gives **0.2807**).
+- Moving the cutoff slightly higher to **45** or **50** lowers the `age_bin`-only TPR gap to **0.0542** and **0.0024** (and the `["sex", "age_bin"]` gap to **0.1241** at threshold 45) for less than 0.01 F1 loss, showing that threshold selection itself acts as a fairness–utility lever.
+
+### 3. Privacy–fairness–explainability interaction across $\varepsilon$
+
+Finally, we evaluated how varying the LDP budget $\varepsilon$ affects real-test performance, true-group fairness (audited using the ground-truth `sex` and `age_bin` values), confident errors ($\text{confidence} \ge 0.90$), and TreeSHAP attributions for proxy features (`marital-status` + `relationship`) versus sensitive features (`sex` + `age_bin`):
+
+| $\varepsilon$ | Private Acc (real) | Private F1 (real) | Private TPR gap (real) | Private+Fair Acc | Private+Fair F1 | Private+Fair TPR gap (real) | Wrong & conf. ($\ge 0.9$) | Top-25 fixed by real sens. | Mean \|SHAP\| proxies | Mean \|SHAP\| sensitive |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 0.5 | 0.8709 | 0.7056 | 0.1484 | 0.8707 | 0.7041 | 0.1318 | 115 | 0.0% | 1.4086 | 0.1544 |
+| 1.0 | 0.8705 | 0.7034 | 0.1484 | 0.8693 | 0.7035 | 0.1318 | 116 | 0.0% | 1.4234 | 0.1350 |
+| 2.0 | 0.8720 | 0.7097 | 0.1250 | 0.8706 | 0.7034 | 0.1235 | 110 | 0.0% | 1.3863 | 0.1750 |
+| 5.0 | 0.8747 | 0.7156 | 0.1449 | 0.8681 | 0.6959 | 0.1293 | 107 | 0.0% | 1.6472 | 0.1013 |
+
+- **Stability of utility and fairness across $\varepsilon$:** Real-test accuracy rises gradually from **0.8709** ($\varepsilon = 0.5$) to **0.8747** ($\varepsilon = 5.0$), while adding fairness mitigation (`Private+Fair`) consistently reduces the audited TPR gap across all privacy levels (e.g., from **0.1484** to **0.1318** at $\varepsilon = 1.0$, and from **0.1449** to **0.1293** at $\varepsilon = 5.0$).
+- **Proxy dominance over noisy sensitive attributes:** Across every $\varepsilon$ value, **0.0%** of the top-25 confident errors ($\text{confidence} \ge 0.90$) flip to the true label when restoring the original `sex` and `age_bin` values. Exact TreeSHAP attributions confirm why: on these high-confidence errors, proxy features (`marital-status` and `relationship`) carry **7.9x to 16.3x** more attribution weight (**1.3863–1.6472**) than `sex` and `age_bin` (**0.1013–0.1750**). Even when sensitive attributes are randomized for privacy, correlated household/marital features continue to drive the model's confident predictions.
