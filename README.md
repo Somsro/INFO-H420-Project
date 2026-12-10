@@ -6,7 +6,7 @@ Group Letter. C
 
 Data found at: [https://archive.ics.uci.edu/dataset/2/adult](https://archive.ics.uci.edu/dataset/2/adult)
 
-Link to Repo. [https://github.com/Somsro/INFO-H420-Project/pull/2](https://github.com/Somsro/INFO-H420-Project/pull/2)
+Link to Repo. [https://github.com/Somsro/INFO-H420-Project](https://github.com/Somsro/INFO-H420-Project)
 
 # Project results
 
