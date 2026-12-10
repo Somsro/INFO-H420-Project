@@ -2,7 +2,7 @@
 
 Date of submission. 10 of December 2026
 Group members. Renata Espinosa, Denis Legue, Monwar Mahtab Hawlader, Aghaei Araei Hossein, Disdero Devon, Robin Marchand.
-Group Letter. C
+Group Letter. P4
 
 Data found at: [https://archive.ics.uci.edu/dataset/2/adult](https://archive.ics.uci.edu/dataset/2/adult)
 
