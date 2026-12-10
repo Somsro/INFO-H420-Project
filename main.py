@@ -1,7 +1,46 @@
+from pathlib import Path
+import atexit
+import sys
+
 from src.pipeline_elements.pipeline import *
 from src.pipeline_elements.fairness import *
 from src.pipeline_elements.privacy import *
 from src.pipeline_elements.explainablity import *
+
+# Save all printed text and generated plots under results/
+RESULTS_DIR = Path("results")
+RESULTS_DIR.mkdir(exist_ok=True)
+PLOTS_DIR = RESULTS_DIR / "plots"
+PLOTS_DIR.mkdir(exist_ok=True)
+
+
+class _Tee:
+    """Write to multiple streams (console + log file)."""
+
+    def __init__(self, *streams):
+        self.streams = streams
+
+    def write(self, data):
+        for stream in self.streams:
+            stream.write(data)
+            stream.flush()
+
+    def flush(self):
+        for stream in self.streams:
+            stream.flush()
+
+
+_log_file = open(RESULTS_DIR / "run_log.txt", "w", encoding="utf-8")
+sys.stdout = _Tee(sys.__stdout__, _log_file)
+
+
+def _restore_stdout():
+    sys.stdout = sys.__stdout__
+    if not _log_file.closed:
+        _log_file.close()
+
+
+atexit.register(_restore_stdout)
 
 df = load_data("data/adult.csv")
 X_train, X_val, X_test, y_train, y_val, y_test = split_data_60_20_20(df)
@@ -132,8 +171,10 @@ study_private_classifier_explainability(
     confidence_threshold=CONFIDENCE_THRESHOLD,
     top_k=5,
     show_plots=True,
+    plots_dir=PLOTS_DIR,
     to_print=True,
 )
 print("Done.\n")
-
-
+print(f"Results saved to: {RESULTS_DIR.resolve()}")
+print(f"  - text log: {RESULTS_DIR / 'run_log.txt'}")
+print(f"  - plots:    {PLOTS_DIR}")

@@ -5,6 +5,8 @@ Identify wrong but highly confident predictions, explain them (SHAP / LIME / DiC
 and check whether noisy Age/Sex values are responsible.
 """
 
+from pathlib import Path
+
 import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
@@ -76,6 +78,7 @@ def identify_wrong_confident_predictions(classifier, X: pd.DataFrame, y: np.ndar
         if len(summary) > 0:
             #print only relevant columns to have better readability and to string to ensure that everything is visible
             print(summary[["true_label", "pred_label", "confidence", "sex", "age_bin"]].to_string())
+            print(summary.head(5).to_string())
 
     return summary
 
@@ -98,9 +101,12 @@ def _group_shap_to_original_features(shap_values_row, encoded_names):
         if feat in NUM or feat in BIN:
             col_indices = [k for k, name in enumerate(encoded_names) if name == feat]
         else:
+            #returns all k-index values that belong to column name that starts with feat
             col_indices = [k for k, name in enumerate(encoded_names) if name.startswith(feat + "_")]
         if col_indices:
+            #groups shap values of the same feat using array indexing with the collected k(column indices)
             grouped[j] = np.asarray(shap_values_row)[col_indices].sum()
+    #returns the grouped array that has the sum of the shap values of the same feature
     return grouped
 
 
@@ -110,20 +116,25 @@ def _build_shap_explainer(classifier, X_background, max_background=50):
     """
     prep = classifier.named_steps["prep"]
     model = classifier.named_steps["model"]
-    background = _feature_frame(X_background)
-    if len(background) > max_background:
+    background = _feature_frame(X_background) #keep only the features we need
+    if len(background) > max_background:#to keep shap fast limit the number of background samples from which average is taken
         background = background.sample(max_background, random_state=CUTTING_SEED)
     X_bg = _to_dense(prep.transform(background))
 
+    #function that shap uses to play around with different values of the features to see how the model would predict
     def predict_positive_proba(data):
         return model.predict_proba(np.asarray(data))[:, 1]
 
     return shap.Explainer(predict_positive_proba, X_bg), prep
 
 
-def explain_with_shap(classifier, X_instances, X_background=None, show_plots=False, to_print=True):
+def explain_with_shap(classifier, X_instances, X_background=None, show_plots=False, plots_dir=None, to_print=True):
     """
     Explain selected instances with SHAP values, grouped back to original features.
+
+    Parameters:
+    - show_plots: if True, display waterfall plots interactively
+    - plots_dir: optional path; if set, save waterfall PNGs there
 
     Returns:
     - explanations: list of dicts with feature contributions for each instance
@@ -131,31 +142,40 @@ def explain_with_shap(classifier, X_instances, X_background=None, show_plots=Fal
     if X_background is None:
         X_background = _feature_frame(X_instances)
 
+    if plots_dir is not None:
+        plots_dir = Path(plots_dir)
+        plots_dir.mkdir(parents=True, exist_ok=True)
+
     explainer, prep = _build_shap_explainer(classifier, X_background)
+    # name of features 
     encoded_names = _encoded_feature_names(classifier)
     explanations = []
 
     for idx in X_instances.index:
         raw = _feature_frame(X_instances.loc[[idx]])
         X_enc = _to_dense(prep.transform(raw))
+        #values of the features for the instance
         sv = explainer(X_enc)
         grouped = _group_shap_to_original_features(sv.values[0], encoded_names)
+        #match each feature name to the corresponding shap value
         contribution = pd.Series(grouped, index=FEATURE_COLS).sort_values(key=np.abs, ascending=False)
 
         explanation = {
             "index": idx,
-            "base_value": float(np.ravel(sv.base_values)[0]),
+            "base_value": float(np.ravel(sv.base_values)[0]), #this is the avg contribution from x_bg
             "contributions": contribution,
         }
         explanations.append(explanation)
 
         if to_print:
-            row = X_instances.loc[idx]
+            row = X_instances.loc[idx]#rather than datafram of 1 row (double brackets), it returns series 
+            #check if true_label is in the series
             true_label = int(row["true_label"]) if "true_label" in X_instances.columns else None
+            #check if pred_label is in the series
             pred_label = (
                 int(row["pred_label"])
                 if "pred_label" in X_instances.columns
-                else int(classifier.predict(raw)[0])
+                else int(classifier.predict(raw)[0]) #predict the class of the instance otherwise
             )
             conf = float(row["confidence"]) if "confidence" in X_instances.columns else None
             print(f"\nSHAP explanation for instance {idx}:")
@@ -163,13 +183,14 @@ def explain_with_shap(classifier, X_instances, X_background=None, show_plots=Fal
                 msg = f"  true={CLASS_NAMES[true_label]}, pred={CLASS_NAMES[pred_label]}"
                 if conf is not None:
                     msg += f", confidence={conf:.3f}"
-                print(msg)
+                print(msg)#print the message of the true label, the predicted and the confidence 
             print("  Top feature contributions (toward P(>50K)):")
             for feat, value in contribution.head(8).items():
+                #in shap negative values push towards <=50K, positive values push towards >50K
                 direction = "pushes >50K" if value > 0 else "pushes <=50K"
                 print(f"    {feat:20s} {value:+.4f} ({direction})")
 
-        if show_plots:
+        if show_plots or plots_dir is not None:
             row_exp = shap.Explanation(
                 values=grouped,
                 base_values=float(np.ravel(sv.base_values)[0]),
@@ -179,7 +200,15 @@ def explain_with_shap(classifier, X_instances, X_background=None, show_plots=Fal
             shap.plots.waterfall(row_exp, max_display=len(FEATURE_COLS), show=False)
             plt.title(f"SHAP Waterfall — instance {idx}")
             plt.tight_layout()
-            plt.show()
+            if plots_dir is not None:
+                out_path = plots_dir / f"shap_waterfall_instance_{idx}.png"
+                plt.savefig(out_path, bbox_inches="tight", dpi=150)
+                if to_print:
+                    print(f"  Saved plot: {out_path}")
+            if show_plots:
+                plt.show()
+            else:
+                plt.close()
 
     return explanations
 
@@ -194,24 +223,29 @@ def explain_with_lime(classifier, X_train, X_instances, num_features=8, to_print
     X_train_lime = _feature_frame(X_train)
     cat_maps = {}
     for col in CAT:
+        #gets all the unique values of the categorical column
         cats = sorted(X_train_lime[col].astype(str).unique())
-        cat_maps[col] = cats
+        cat_maps[col] = cats #saves the list in dictionary
+        #creates a mapping of the values to integers
         mapping = {val: i for i, val in enumerate(cats)}
+        #replaces the string values in the column with the integers
         X_train_lime[col] = X_train_lime[col].astype(str).map(mapping)
 
     def lime_predict_proba(arr):
         df_in = pd.DataFrame(arr, columns=FEATURE_COLS)
         for col in CAT:
             cats = cat_maps[col]
+            #replaces the integers with the string values, so decodes from int to category string
             df_in[col] = [cats[int(np.clip(round(v), 0, len(cats) - 1))] for v in df_in[col]]
         for col in NUM + BIN:
+            #converts the values to floats
             df_in[col] = df_in[col].astype(float)
         return classifier.predict_proba(df_in)
 
     explainer = LimeTabularExplainer(
-        training_data=X_train_lime.values,
+        training_data=X_train_lime.values,#values returns 2d numpy array without column names
         feature_names=FEATURE_COLS,
-        categorical_features=[FEATURE_COLS.index(c) for c in CAT],
+        categorical_features=[FEATURE_COLS.index(c) for c in CAT],#returns the index of the categorical feature
         categorical_names={FEATURE_COLS.index(c): cat_maps[c] for c in CAT},
         class_names=CLASS_NAMES,
         random_state=CUTTING_SEED,
@@ -219,25 +253,26 @@ def explain_with_lime(classifier, X_train, X_instances, num_features=8, to_print
 
     explanations = []
     for idx in X_instances.index:
-        raw = _feature_frame(X_instances.loc[[idx]])
+        raw = _feature_frame(X_instances.loc[[idx]])#2d dataframe of 1 row
         lime_row = raw.copy()
         for col in CAT:
             cats = cat_maps[col]
-            mapping = {val: i for i, val in enumerate(cats)}
+            mapping = {val: i for i, val in enumerate(cats)}#creates a mapping of the values to integers
+            #replaces the string values in the column with the integers
             lime_row[col] = lime_row[col].astype(str).map(mapping).fillna(0).astype(int)
 
         pred_label = (
             int(X_instances.loc[idx, "pred_label"])
             if "pred_label" in X_instances.columns
-            else int(classifier.predict(raw)[0])
+            else int(classifier.predict(raw)[0])#Lime explains the predicted class unlike shap which predicts class p>50
         )
         exp = explainer.explain_instance(
             lime_row.values[0],
-            lime_predict_proba,
-            num_features=num_features,
-            labels=(pred_label,),
-        )
-        items = exp.as_list(label=pred_label)
+            lime_predict_proba,#translator function so lime can query pipeline on synthetic neighbor rows 
+            num_features=num_features,#return the top 8 (default) most important local conditions.
+            labels=(pred_label,),#1 item tuple to tell lime to compyte weights for pred_label
+            )
+        items = exp.as_list(label=pred_label)# Extracts the explanation as a list of (rule_string, weight)
         explanations.append((idx, items))
 
         if to_print:
@@ -268,14 +303,17 @@ def explain_with_dice(
         features_to_keep_fixed = SENSITIVE_FEATURES
 
     train_df = _feature_frame(X_train)
+    #add the income column to the dataframe
     train_df["income"] = pd.Series(y_train, index=X_train.index).to_numpy()
 
     dice_data = dice_ml.Data(
-        dataframe=train_df,
-        continuous_features=NUM + BIN,
-        outcome_name="income",
+        dataframe=train_df,#passes the label as well compared to shap and lime which only pass the features
+        continuous_features=NUM + BIN,#dice infers that the ones that are not in the list are categorical
+        outcome_name="income",#except outcome name
     )
+    # pipeline handles preprocessing internally, DiCE can generate raw human-readable DataFrames
     dice_model = dice_ml.Model(model=classifier, backend="sklearn")
+    ##countefactural search engine using random sampling 
     dice_exp = dice_ml.Dice(dice_data, dice_model, method="random")
     features_to_vary = [c for c in FEATURE_COLS if c not in features_to_keep_fixed]
 
@@ -290,12 +328,14 @@ def explain_with_dice(
         try:
             cf = dice_exp.generate_counterfactuals(
                 query,
-                total_CFs=total_cfs,
+                total_CFs=total_cfs,#how many counterfactuals to generate per instance
                 desired_class="opposite",
                 features_to_vary=features_to_vary,
                 random_seed=CUTTING_SEED,
             )
+            #cf_examples_list is a list of counterfactual examples you select 0 for the first row and save it as a dataframe
             c_df = cf.cf_examples_list[0].final_cfs_df.copy().reset_index(drop=True)
+            #sometimes cant generate counterfactuals, so we catch the exception and print a message
         except Exception as exc:
             if to_print:
                 print(f"\nDiCE could not generate counterfactuals for instance {idx}: {exc}")
@@ -305,13 +345,18 @@ def explain_with_dice(
         q_df = query.copy().reset_index(drop=True)
         q_df["income"] = pred
         q_df.index = [f"query_{idx}"]
+        #get the whole row along with prediction label which if not available we predict it
         if "income" not in c_df.columns:
             c_df["income"] = classifier.predict(c_df[FEATURE_COLS])
+        #index the counterfactuals with CF_[index]_instance_index of row 
         c_df.index = [f"CF[{i}]_{idx}" for i in range(len(c_df))]
+        #concat the query and the counterfactuals so that 4 row dataframe is created with query and 3 counterfactuals
         combined = pd.concat([q_df, c_df])
+        #save into dictionary with key as instance index and value as the combined dataframe
         counterfactuals[idx] = combined
 
         if to_print:
+            #make sure counterfactuals actually flip the prediction
             print(f"\nDiCE counterfactuals for instance {idx} (sex/age_bin kept fixed):")
             print(combined.to_string())
             cf_preds = classifier.predict(c_df[FEATURE_COLS])
@@ -333,9 +378,7 @@ def investigate_noisy_sensitive_attributes(
     """
     For wrong+confident private predictions, restore the real sex/age_bin values
     and check whether the model becomes correct / less confident.
-
     Assumes X_private and X_real share the same index (same split seed).
-
     Returns:
     - report: pandas DataFrame summarizing the effect of restoring real sensitive values
     """
@@ -421,6 +464,7 @@ def study_private_classifier_explainability(
     confidence_threshold=CONFIDENCE_THRESHOLD,
     top_k=5,
     show_plots=False,
+    plots_dir=None,
     to_print=True,
 ):
     """
@@ -455,6 +499,7 @@ def study_private_classifier_explainability(
         wrong_confident,
         X_background=X_train_private,
         show_plots=show_plots,
+        plots_dir=plots_dir,
         to_print=to_print,
     )
 
