@@ -188,6 +188,7 @@ def seek_best_age_threshold(file_path):
     return best_threshold
 
 
-
+"""
 print(seek_best_age_threshold("data/adult.csv")) #Find the best age threshold for binarizing the age feature in the dataset.
-
+(it returns 37)
+"""
