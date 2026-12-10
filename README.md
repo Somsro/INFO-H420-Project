@@ -17,24 +17,36 @@ On Windows:
 5. Run the project again with `python main.py`.
 
 
+# Project results
 
-The age threshold was found by running the function seek_best_age_threshold() in pipeline.py. It returns 37, which will be used during all the project. (it was found by testing thresholds from 20 to 70 and selecting the one that gave the highest F1 score on the validation set).
+## 1. Classification & Age threshold
+The age threshold was found by running the function seek_best_age_threshold() in pipeline.py. It returns 37, which will be used during all the project.
+`seek_best_age_threshold` returns the age threshold by testing thresholds from 20 to 70 and selecting the one that gives the highest F1 score on the validation set.
 
-The classifier was trained using XGBoost. The results are : accuracy = 0.865, F1 score = 0.684.
+The classifier was trained using XGBoost.  
+Indeed, since XGBoost is a tree-based model, it can handle non-linearities and interactions between features so it is designed for binary classification.  
+For example, martial-status, capital-gain and education-num might have non-linear effects on the income. So a linear model would have a difficult time predicting their income.
+
+The results are : 
+- Accuracy = 0.865
+- F1 score = 0.684
 
 
-Fairness metric chosen : Equal opportunity. Was done so the model aims to have equal true positive rates for both (age, sex) groups. Demographic parity was not chosen because it would hide the inequalities in the society between men and women. 
-Chosing equal opportunity might reduce the accuracy and f1 scores of the model since there is not a lot of data for the minority groups (female and age >= 37) so the TPR can be unstable. However, on the contrary of demographic parity, choosing equal opportunity does not affect the accuracy of the model concerning predictions for an income of less than 50K. 
+## 2. Sustainability
+TODO
+
+## 3. Fairness
+Fairness metric chosen is the Equal opportunity.  
+This metric was chosen so that the model aims to have equal true positive rates for both (age, sex) groups. Demographic parity was not chosen because it would hide the inequalities in the society between men and women. 
+Choosing equal opportunity might reduce the accuracy and f1 scores of the model since there is not a lot of data for the minority groups (female and age >= 37) so the TPR can be unstable. However, on the contrary of demographic parity, choosing equal opportunity does not affect the accuracy of the model concerning predictions for an income of less than 50K. 
 The fair classifier was trained using the ExponentiatedGradient algorithm. Then, the evaluation of the classifier and the fair classifier was done using the MetricFrame class from the fairlearn library. 
 
-The results are shown below.
+The results and tables are shown below.
 - The biggest equal-opportunity gap decreases by about 60% relatively, from 0.209 to 0.084. 
 - Accuracy drops by 0.0068 (0.68 percentage points), and F1 drops by 0.0198 (about 2.9% relatively).  
 
-This shows the trade-off between fairness and accuracy.
 
-
-## Equal opportunity : TPR par groupe
+### Equal opportunity : TPR per groupe
 
 | Group | Classifier | Fair classifier | Difference |
 |---|---|---|---|
@@ -44,16 +56,18 @@ This shows the trade-off between fairness and accuracy.
 | Man, Old (`age_bin=1`) | 0,653 | 0,592 | −0,061 |
 | **Biggest gap** | **0,209** | **0,084** | **−0,125** |
 
-## Fairness metrics
+### Fairness metrics
 
 | Metric | Classifier | Fair classifier | Difference |
 |---|---|---|---|
 | Accuracy | 0,865 | 0,858 | −0,007 |
 | F1 score | 0,684 | 0,664 | −0,020 |
 
-## Privacy metrics
+This shows the trade-off between fairness and accuracy.
+
+## 4. Privacy
 ### Cross tab of the original dataset
-Using the crosstab() method from pandas, we can see the distribution of the sensitive attributes (sex and age). They are shown bellow.
+Using the crosstab() method from pandas, we can see the distribution of the sensitive attributes (sex and age). They are shown below.
 | sex    | age = 0 | age = 1 | Total  |
 |--------|------------:|------------:|-------:|
 | Female |       5 841 |       4 930 | 10 771 |
@@ -71,6 +85,7 @@ Probability of keeping the truth = 1/(1+exp(-ε/2))
 | 0.5 | 0.25 | 56.22% | 43.78% |
 | 1.0 | 0.50 | 62.25% | 37.75% |
 | 2.0 | 1.00 | 73.11% | 26.89% |
+
 
 ### Average private crosstabs compared with the original
 
@@ -111,7 +126,7 @@ Probability of keeping the truth = 1/(1+exp(-ε/2))
 | 2.0 | Female | 215.895192 | 175.585182 |
 | 2.0 | Male | 184.655381 | 161.187445 |
 
-### Private classifier results
+### Private classifier performance
 As arbitrary choice, we will use the epsilon value of 1.0 for the rest of the project.
 
 The private classifier was evaluated on the private test set and achieved an accuracy of 86.00% and an F1 score of 0.668 (split 60/20/20 on the private dataset). Compared with 86.46% and 0.684 for the original classifier, accuracy decreased by 0.46 percentage points. The raw F1 scores differ by about 0.017.  
@@ -122,24 +137,22 @@ Overall, the privacy had a very small impact on the performance of the model.
 
 For the rest of the project, the private dataset will be used for the evaluation.
 
-## Comparaison of the private+fair classifier with the fair classifier
+## 5. Privacy and fairness
+Here is a table showing the TPR for each group for the fair classifier and the private+fair classifier.
 
 | Classifier | Female, age_bin = 0 | Female, age_bin = 1 | Male, age_bin = 0 | Male, age_bin = 1 | Biggest gap |
 |---|---:|---:|---:|---:|---:|
 | Fair classifier | 0.514 | 0.546 | 0.597 | 0.592 | **0.084** |
 | Private+fair classifier | 0.514 | 0.485 | 0.597 | 0.599 | **0.115** |
 
-The class that got the most affected by the privacy is the female, age_bin = 1 class (woman above the age threshold specified at the beginning). The fair classifier had a TPR of 54.6% meanwhile the private+fair classifier had a TPR of 48.5%. This makes sense since this class is the one with the least number of samples (~4900 individuals) in the dataset. So bringing noice to theses samples has a bigger impact on the model. On the contrary, the TPR of male, age_bin = 0 stayed at 59.7%.  
-The biggest gap between the 4 TPR's increased from 8.4% to 11.5% which shows that the privacy had a negative impact on the fairness of the model.
+The class that got the most affected by the privacy is the female, age_bin = 1 class (woman above the age threshold specified at the beginning). The fair classifier had a TPR of 54.6% meanwhile the private+fair classifier had a TPR of 48.5%. This makes sense since this class is the one with the least number of samples (~4900 individuals) in the dataset. So bringing noise to theses samples has a bigger impact on the model. On the contrary, the TPR of male, age_bin = 0 stayed at 59.7%.  
+The biggest gap between the 4 TPRs increased from 8.4% to 11.5% which shows that the privacy had a negative impact on the fairness of the model.
 
-## Explainability results (Question 6)
-
-At a confidence threshold of 0.9, the private classifier made five incorrect high-confidence predictions. All five were true `>50K` cases predicted as `<=50K`. SHAP and LIME explanations highlighted features such as zero capital gain, never-married status, hours worked, and education; the leading contributions varied by instance.
-
-DiCE generated three counterfactuals for each instance while keeping `sex` and `age_bin` fixed. All three counterfactuals flipped the prediction for each of the five instances. In a separate check, four of the five instances had noisy `sex` and/or `age_bin`, but restoring the original sensitive values corrected none of the predictions (0/5).
+## 6. Explainability
+TODO
 
 
-## Explainability and LLMs (question 7)
+## 7. Explainability and LLMs
 ### Explainability method : SHAP
 We chose SHAP (feature attributions based on Shapley values). Since the classifier is a logistic regression, we use the closed form of LinearSHAP seen in the course : φᵢ = wᵢ(xᵢ − E[Xᵢ]), computed in the transformed space (after scaling and one-hot encoding). The contributions of the one-hot columns are then summed to get one value per original feature (e.g. all the `occupation_*` columns become `occupation`). The background used for E[X] is the (private) training set, which corresponds to interventional SHAP.
 
@@ -193,3 +206,6 @@ The wrong prediction is explained by a single very large capital gain (φ = +13.
 - The second text contains an error : it says that being married pushes "moderately towards 50K or less", whereas φ = +1.384 pushes strongly towards more than 50K. The LLM merged two features with opposite directions in one sentence. Our faithfulness check does not detect it, because it only checks that the features are mentioned, not their direction.
 - So a small local LLM makes the explanation much easier to read, but it can distort it. The explanation should always be shown with the underlying values (or checked automatically), and the LLM should not be trusted alone. A bigger model or one sentence per feature would reduce this risk.
 - The output of the LLM can change between runs (even with a low temperature), so the texts above can differ from a new run.
+
+# 8. Exploration
+TODO
