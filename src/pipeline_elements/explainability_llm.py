@@ -4,7 +4,8 @@ import urllib.request
 import urllib.error
 import numpy as np
 import pandas as pd
-from pipeline import AGE_THRESHOLD
+from xgboost import DMatrix
+from src.pipeline_elements.pipeline import AGE_THRESHOLD
 
 
 
@@ -58,38 +59,40 @@ def format_confidence(explanation):
 
 def explain_instance(clf, X_background, x):
     """
-    Local explanation of one prediction of the logistic regression pipeline.
-    Since the model is linear in the transformed space, the contribution of each column to the log-odds is
-    coef * (x - mean of the background), which is exactly the SHAP value of a linear model (assuming independent features).
-    The contributions of the one-hot columns are summed so we get one contribution per original feature.
+    Local explanation of one prediction of the XGBoost pipeline.
+    XGBoost's TreeSHAP contributions are calculated in the transformed feature space and summed
+    for each original feature.
 
     Parameters:
-    - clf: trained Pipeline (preprocessor + LogisticRegression), as returned by train_model
-    - X_background: pandas DataFrame, data used as the reference (usually the training set)
+    - clf: trained Pipeline (preprocessor + XGBClassifier), as returned by train_model
+    - X_background: retained for API compatibility; XGBoost uses its tree-path reference values
     - x: pandas DataFrame with one row, the instance to explain
 
     Returns:
     - explanation: dict with the prediction, the probabilities and the contribution of every feature
     """
     prep, model = clf.named_steps["prep"], clf.named_steps["model"]
-    coef = model.coef_[0]
-
-    Xt_background = prep.transform(X_background)
-    background_mean = np.asarray(Xt_background.mean(axis=0)).ravel()
     xt = prep.transform(x)
-    xt = xt.toarray().ravel() if hasattr(xt, "toarray") else np.asarray(xt).ravel()
+    tree_contributions = model.get_booster().predict(
+        DMatrix(xt), pred_contribs=True
+    )[0]
+    column_contributions = tree_contributions[:-1]
 
-    column_contributions = coef * (xt - background_mean)
     # Column names look like "cat__sex_Male", we map each column back to its original feature ("sex").
     original_features = list(x.columns)
     contributions = {}
     for name, contribution in zip(prep.get_feature_names_out(), column_contributions):
         column = name.split("__", 1)[1]
-        feature = next(f for f in original_features if column == f or column.startswith(f + "_"))
+        feature = next((f for f in original_features if column == f), None)
+        if feature is None:
+            feature = next((f for f in original_features if column.startswith(f + "_")), None)
+        if feature is None:
+            raise ValueError(f"Could not map transformed column {column!r} to an input feature.")
         contributions[feature] = contributions.get(feature, 0.0) + contribution
 
-    base_logit = model.intercept_[0] + coef @ background_mean
-    logit = base_logit + sum(contributions.values()) #Equal to the decision function of the model (property of SHAP values).
+
+    base_logit = float(tree_contributions[-1])
+    logit = base_logit + sum(contributions.values())
     proba = 1 / (1 + np.exp(-logit))
 
     features = sorted(
@@ -99,7 +102,7 @@ def explain_instance(clf, X_background, x):
     return {
         "prediction": int(proba >= 0.5),
         "probability": float(proba), #Probability of income > 50K
-        "base_probability": float(1 / (1 + np.exp(-base_logit))), #Probability for an "average" person of the background
+        "base_probability": float(1 / (1 + np.exp(-base_logit))), #Expected probability from the tree-path reference
         "features": features,
     }
 
@@ -119,7 +122,7 @@ def build_prompt(explanation, top_k=TOP_K, true_label=None):
     lines = [
         f"Prediction: this person earns {pred} per year.",
         f"Confidence of the model: {format_confidence(explanation)}.",
-        f"For comparison, an average person gets a {explanation['base_probability']:.0%} chance of earning more than 50K.",
+        f"For comparison, the model's reference prediction is a {explanation['base_probability']:.0%} chance of earning more than 50K.",
         "Most influential characteristics, from most to least important:",
     ]
     for f in explanation["features"][:top_k]:
